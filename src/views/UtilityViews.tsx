@@ -1,0 +1,296 @@
+import { ArrowLeft, Cloud, Phone, Trash2 } from 'lucide-react';
+import type { CloudSyncState } from '../components/AuthDialog';
+import type { RouteId, UserPrefs } from '../types';
+
+interface UtilityViewsProps {
+  route: 'settings' | 'help' | 'about';
+  prefs: UserPrefs;
+  accountLabel?: string;
+  cloudState: CloudSyncState;
+  onOpenAuth: () => void;
+  onTogglePref: (key: keyof UserPrefs, value: boolean) => void;
+  onClearHot: () => Promise<void>;
+  onNavigate: (route: RouteId) => void;
+}
+
+function ToggleRow({
+  id,
+  title,
+  description,
+  checked,
+  onChange,
+}: {
+  id: string;
+  title: string;
+  description: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-4">
+      <div className="min-w-0">
+        <label htmlFor={id} className="block text-sm font-medium text-[var(--ink)] cursor-pointer">
+          {title}
+        </label>
+        <p className="type-meta mt-0.5">{description}</p>
+      </div>
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors cursor-pointer ${
+          checked ? 'bg-[var(--accent)]' : 'bg-[var(--line-strong)]'
+        }`}
+      >
+        <span
+          className={`block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
+            checked ? 'translate-x-6' : 'translate-x-1'
+          }`}
+        />
+      </button>
+    </div>
+  );
+}
+
+export function UtilityViews({
+  route,
+  prefs,
+  accountLabel,
+  cloudState,
+  onOpenAuth,
+  onTogglePref,
+  onClearHot,
+  onNavigate,
+}: UtilityViewsProps) {
+  if (route === 'settings') {
+    return (
+      <div className="animate-page-in space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="type-page-title">ปรับพื้นที่ให้เหมาะกับคุณ</h1>
+            <p className="type-muted mt-1">เลือกการตอบสนองที่รู้สึกสบายตาและสบายใจ</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('choose')}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            กลับหน้าหลัก
+          </button>
+        </div>
+
+        {/* Display & sensory preferences */}
+        <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] px-5 py-2 sm:px-6 shadow-[var(--shadow-card)] divide-y divide-[var(--line)]">
+          <ToggleRow
+            id="pref-reduce-motion"
+            title="ลดการเคลื่อนไหว"
+            description="ปิดอนิเมชันและลูกเล่นขยับตัวทั้งหมด เหมาะสำหรับผู้ที่ไวต่อแสงหรือการเคลื่อนไหว"
+            checked={prefs.reduceMotion}
+            onChange={(next) => onTogglePref('reduceMotion', next)}
+          />
+          <ToggleRow
+            id="pref-ambient"
+            title="บรรยากาศเคลื่อนไหวเบาๆ"
+            description="เปิดแสงพื้นหลังลอยช้าๆ (ปิดไว้เป็นค่าเริ่มต้นเพื่อให้หน้าจอสงบที่สุด)"
+            checked={prefs.ambientEffects}
+            onChange={(next) => onTogglePref('ambientEffects', next)}
+          />
+          <ToggleRow
+            id="pref-sound"
+            title="เสียงประกอบเบาๆ"
+            description="เสียงป็อปเบาๆ ตอนกดฟองสบู่ และเสียงเตือนนุ่มๆ เมื่อครบเวลาพัก"
+            checked={prefs.soundEnabled}
+            onChange={(next) => onTogglePref('soundEnabled', next)}
+          />
+        </section>
+
+        {/* Quiet, unobtrusive optional account & data explanation section */}
+        <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6 shadow-[var(--shadow-card)] space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-lg">
+              <h2 className="type-card-title flex items-start gap-2">
+                <Cloud className="mt-1 h-4 w-4 shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
+                <span>บัญชีสำหรับเก็บข้อมูลข้ามเครื่อง (ไม่บังคับ)</span>
+              </h2>
+              <p className="type-meta mt-1.5">
+                {accountLabel
+                  ? `เข้าสู่ระบบในชื่อ ${accountLabel} · ${
+                      cloudState === 'locked'
+                        ? 'กรอกรหัสผ่านเพื่อปลดล็อกข้อมูล'
+                        : cloudState === 'syncing'
+                          ? 'กำลังเข้ารหัสและซิงค์...'
+                          : 'ข้อมูลโหมดใจค่อยค่อยถูกเข้ารหัสก่อนส่งเก็บ'
+                    }`
+                  : 'ไม่จำเป็นต้องสมัครสมาชิกก็ใช้งานได้ครบทุกเครื่องมือ แต่ถ้าอยากเก็บข้อมูลโหมดใจค่อยค่อยไว้เปิดดูจากเครื่องอื่น สามารถเข้าสู่ระบบได้ที่นี่'}
+              </p>
+            </div>
+            <button
+              type="button"
+              id="settings-account-btn"
+              onClick={onOpenAuth}
+              className="min-h-[42px] shrink-0 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--surface-soft)] cursor-pointer whitespace-nowrap"
+            >
+              {accountLabel
+                ? cloudState === 'locked'
+                  ? 'ปลดล็อกบัญชี'
+                  : 'จัดการบัญชี'
+                : 'เข้าสู่ระบบ / สมัคร'}
+            </button>
+          </div>
+
+          <div className="border-t border-[var(--line)] pt-4 space-y-2.5">
+            <p className="text-xs font-medium text-[var(--ink)]">ข้อมูลของคุณถูกบันทึกอย่างไร</p>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="rounded-2xl bg-[var(--canvas)] p-3.5">
+                <p className="text-xs font-medium text-[var(--ink)]">โหมดใจร้อนร้อน</p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
+                  อยู่ในหน่วยความจำชั่วคราวของแท็บนี้เท่านั้น ไม่บันทึกลงเครื่องและไม่ส่งขึ้นบัญชีแม้จะล็อกอินอยู่
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[var(--canvas)] p-3.5">
+                <p className="text-xs font-medium text-[var(--ink)]">โหมดใจค่อยค่อย · แบบไม่ล็อกอิน</p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
+                  เลือกได้ว่าจะไม่บันทึกเลย (หายเมื่อรีเฟรช), เก็บในเครื่องแบบสะดวก, หรือเข้ารหัสด้วยรหัสผ่านในเครื่อง
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[var(--canvas)] p-3.5 sm:col-span-2">
+                <p className="text-xs font-medium text-[var(--ink)]">โหมดใจค่อยค่อย · เมื่อล็อกอินบัญชี</p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
+                  ข้อมูลจะถูกเข้ารหัสด้วยรหัสผ่านของคุณในเบราว์เซอร์ก่อนส่งไปเก็บบนฐานข้อมูลหลักโดยไม่เขียนข้อความจริงทิ้งไว้ในเครื่อง หมายเหตุ: หากลืมรหัสผ่านจะไม่สามารถเปิดอ่านข้อมูลเดิมได้
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6 shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="type-card-title">ล้างพื้นที่ใจร้อนร้อน</h2>
+            <p className="type-meta mt-0.5">ลบข้อความชั่วคราว ร่างข้อความ และรีเซ็ตฟองสบู่ทั้งหมด</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClearHot}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--line)] px-4 text-sm font-medium text-[var(--danger)] hover:bg-[var(--danger-soft)] cursor-pointer"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            ล้างตอนนี้
+          </button>
+        </section>
+      </div>
+    );
+  }
+
+  if (route === 'help') {
+    return (
+      <div className="animate-page-in space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="type-page-title">คุณไม่จำเป็นต้องอยู่กับเรื่องนี้คนเดียว</h1>
+            <p className="type-muted mt-1">
+              หากพื้นที่นี้ยังไม่พอ การพูดคุยกับผู้เชี่ยวชาญหรือคนที่ไว้ใจเป็นอีกทางเลือกหนึ่งเสมอ
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('choose')}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            กลับหน้าหลัก
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <section className="flex flex-col justify-between rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-[var(--shadow-card)]">
+            <div>
+              <p className="type-meta">พูดคุยเรื่องสุขภาพจิต</p>
+              <h2 className="mt-2 text-xl font-semibold text-[var(--ink)]">สายด่วนสุขภาพจิต 1323</h2>
+              <p className="type-muted mt-2">
+                สำหรับขอคำปรึกษาหรือระบายความรู้สึกกับนักจิตวิทยาในประเทศไทย
+              </p>
+            </div>
+            <a
+              href="tel:1323"
+              className="mt-6 inline-flex min-h-[46px] w-fit items-center gap-2 rounded-xl bg-[var(--accent)] px-6 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
+            >
+              <Phone className="h-4 w-4" aria-hidden="true" />
+              โทร 1323
+            </a>
+          </section>
+
+          <section className="flex flex-col justify-between rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-[var(--shadow-card)]">
+            <div>
+              <p className="type-meta">เหตุฉุกเฉินทางการแพทย์</p>
+              <h2 className="mt-2 text-xl font-semibold text-[var(--ink)]">การแพทย์ฉุกเฉิน 1669</h2>
+              <p className="type-muted mt-2">
+                สำหรับเหตุฉุกเฉินหรือสถานการณ์ที่ต้องการความช่วยเหลือเร่งด่วนในประเทศไทย
+              </p>
+            </div>
+            <a
+              href="tel:1669"
+              className="mt-6 inline-flex min-h-[46px] w-fit items-center gap-2 rounded-xl bg-[var(--danger)] px-6 text-sm font-medium text-white hover:opacity-90"
+            >
+              <Phone className="h-4 w-4" aria-hidden="true" />
+              โทร 1669
+            </a>
+          </section>
+        </div>
+
+        <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6 shadow-[var(--shadow-card)]">
+          <h2 className="type-card-title">ข้อควรจำเล็กๆ</h2>
+          <p className="type-muted mt-2">
+            หากคุณกำลังรู้สึกไม่ปลอดภัยหรืออยากพักคุยกับใครสักคน ลองติดต่อครอบครัว เพื่อนสนิท คุณครู หรือผู้เชี่ยวชาญใกล้ตัวได้ทันที เว็บไซต์นี้มีไว้ช่วยจัดจังหวะใจเบื้องต้นเท่านั้น ไม่สามารถทดแทนการดูแลจากผู้เชี่ยวชาญได้
+          </p>
+        </section>
+      </div>
+    );
+  }
+
+  // about
+  return (
+    <div className="animate-page-in space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="type-page-title">เกี่ยวกับใจเย็นเย็น</h1>
+          <p className="type-muted mt-1">พื้นที่เพื่อการศึกษาและการดูแลใจในชีวิตประจำวัน</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('choose')}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] cursor-pointer"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          กลับหน้าหลัก
+        </button>
+      </div>
+
+      <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7 shadow-[var(--shadow-card)] space-y-5">
+        <div>
+          <h2 className="type-card-title">กลับมาดูแลตัวเองจากสิ่งเล็กๆ</h2>
+          <p className="type-muted mt-2">
+            เว็บไซต์นี้จัดทำขึ้นเพื่อการศึกษา สำหรับช่วยพักจากอารมณ์ที่เข้มข้น ทบทวนความคิดอย่างเป็นธรรม และวางก้าวเล็กๆ ของวันอย่างยืดหยุ่น ไม่ใช่เครื่องมือวินิจฉัย การรักษา หรือบริการทางการแพทย์
+          </p>
+        </div>
+
+        <div className="border-t border-[var(--line)] pt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <div>
+            <h3 className="text-sm font-semibold text-[var(--ink)]">โหมดใจร้อนร้อน</h3>
+            <p className="type-meta mt-1.5">
+              ข้อความทั้งหมดอยู่ในหน่วยความจำของแท็บนี้เท่านั้น ไม่ถูกบันทึกลงเครื่องและไม่ส่งขึ้นบัญชี เมื่อรีเฟรชหรือปิดหน้าต่างข้อความจะหายไปทันที
+            </p>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-[var(--ink)]">โหมดใจค่อยค่อย</h3>
+            <p className="type-meta mt-1.5">
+              ใช้งานได้ทันทีแบบไม่สมัคร โดยเลือกเก็บเฉพาะรอบนี้ เก็บในเครื่องแบบไม่ล็อก หรือเข้ารหัสด้วยรหัสผ่านในเครื่องก็ได้ และถ้าอยากซิงค์ข้ามเครื่องสามารถเข้าสู่ระบบบัญชีฐานข้อมูลหลัก (แบบเข้ารหัสก่อนส่ง) ได้จากหน้าตั้งค่าหรือหน้าดูแลข้อมูล
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

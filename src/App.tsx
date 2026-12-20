@@ -1,0 +1,661 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { AppShell } from './components/AppShell';
+import { AuthDialog, type CloudSyncState } from './components/AuthDialog';
+import { ConfirmDialog, type ConfirmOptions } from './components/ConfirmDialog';
+import {
+  ALL_ROUTES,
+  INITIAL_REFLECT_DRAFT,
+  ROUTE_TITLES,
+  getRouteMode,
+} from './lib/constants';
+import { decryptWorkspace, encryptWorkspace } from './lib/crypto';
+import { getTodayKey } from './lib/dates';
+import { playGentleChime } from './lib/sound';
+import {
+  clearAllPersistedData,
+  clearEncryptedEnvelope,
+  clearLocalWorkspace,
+  loadEncryptedEnvelope,
+  loadLocalWorkspace,
+  loadPrefs,
+  loadStorageMode,
+  saveEncryptedEnvelope,
+  saveLocalWorkspace,
+  savePrefs,
+  saveStorageMode,
+} from './lib/storage';
+import {
+  fetchCloudEnvelope,
+  getDisplayName,
+  getSupabase,
+  saveCloudEnvelope,
+} from './lib/supabase';
+import { createEmptyWorkspace, createId, hasWorkspaceData } from './lib/workspace';
+import type {
+  EncryptedEnvelope,
+  HotSession,
+  RouteId,
+  SlowWorkspace,
+  StorageMode,
+  TimerState,
+  ToastItem,
+  UserPrefs,
+} from './types';
+import { ChooseView } from './views/ChooseView';
+import { HotViews } from './views/HotViews';
+import { SlowViews } from './views/SlowViews';
+import { UtilityViews } from './views/UtilityViews';
+
+function parseHashRoute(): RouteId {
+  if (typeof window === 'undefined') return 'choose';
+  const raw = window.location.hash.replace(/^#/, '').trim();
+  return ALL_ROUTES.includes(raw as RouteId) ? (raw as RouteId) : 'choose';
+}
+
+function createInitialHotSession(): HotSession {
+  return {
+    ventText: '',
+    draftRaw: '',
+    draftReviewed: '',
+    reflect: { ...INITIAL_REFLECT_DRAFT },
+    trash: [],
+    popped: [],
+    popRounds: 0,
+  };
+}
+
+function useCountdownTimer(initialSec: number, soundEnabled: boolean, onComplete: () => void) {
+  const [timer, setTimer] = useState<TimerState>({
+    durationSec: initialSec,
+    remainingSec: initialSec,
+    status: 'idle',
+    completedCount: 0,
+  });
+
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const soundRef = useRef(soundEnabled);
+  soundRef.current = soundEnabled;
+
+  useEffect(() => {
+    if (timer.status !== 'running') return;
+    const id = window.setInterval(() => {
+      setTimer((prev) => {
+        if (prev.status !== 'running') return prev;
+        if (prev.remainingSec <= 1) {
+          playGentleChime(soundRef.current);
+          window.setTimeout(() => onCompleteRef.current(), 0);
+          return {
+            ...prev,
+            remainingSec: 0,
+            status: 'done',
+            completedCount: prev.completedCount + 1,
+          };
+        }
+        return { ...prev, remainingSec: prev.remainingSec - 1 };
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [timer.status]);
+
+  const selectDuration = useCallback((sec: number) => {
+    setTimer((prev) => ({
+      ...prev,
+      durationSec: sec,
+      remainingSec: sec,
+      status: 'idle',
+    }));
+  }, []);
+
+  const toggle = useCallback(() => {
+    setTimer((prev) => {
+      if (prev.status === 'running') return { ...prev, status: 'paused' };
+      if (prev.status === 'done') {
+        return { ...prev, remainingSec: prev.durationSec, status: 'running' };
+      }
+      return { ...prev, status: 'running' };
+    });
+  }, []);
+
+  const reset = useCallback(() => {
+    setTimer((prev) => ({
+      ...prev,
+      remainingSec: prev.durationSec,
+      status: 'idle',
+    }));
+  }, []);
+
+  return { timer, selectDuration, toggle, reset };
+}
+
+export default function App() {
+  const [route, setRoute] = useState<RouteId>(() => parseHashRoute());
+  const [prefs, setPrefs] = useState<UserPrefs>(() => loadPrefs());
+  const [storageMode, setStorageMode] = useState<StorageMode>(() => loadStorageMode());
+  const [encryptedEnvelope, setEncryptedEnvelope] = useState<EncryptedEnvelope | null>(() =>
+    loadEncryptedEnvelope()
+  );
+  const [vaultPassphrase, setVaultPassphrase] = useState<string | null>(null);
+  const [vaultLocked, setVaultLocked] = useState<boolean>(
+    () => loadStorageMode() === 'encrypted' && loadEncryptedEnvelope() !== null
+  );
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+
+  // Optional Supabase cloud sync (password stays in React memory only)
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [cloudState, setCloudState] = useState<CloudSyncState>('signed_out');
+  const [cloudError, setCloudError] = useState('');
+  const [cloudPassword, setCloudPassword] = useState<string | null>(null);
+  const [cloudEnvelope, setCloudEnvelope] = useState<EncryptedEnvelope | null>(null);
+
+  const [workspace, setWorkspace] = useState<SlowWorkspace>(() =>
+    loadStorageMode() === 'local' ? loadLocalWorkspace() : createEmptyWorkspace()
+  );
+  const [selectedDate, setSelectedDate] = useState<string>(() => getTodayKey());
+  const [hotSession, setHotSession] = useState<HotSession>(() => createInitialHotSession());
+
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [confirmState, setConfirmState] = useState<ConfirmOptions | null>(null);
+  const confirmResolverRef = useRef<((accepted: boolean) => void) | null>(null);
+  const encryptDebounceRef = useRef<number | null>(null);
+  const encryptSeqRef = useRef(0);
+  const cloudDebounceRef = useRef<number | null>(null);
+  const cloudSeqRef = useRef(0);
+
+  const notify = useCallback((message: string, tone: 'default' | 'error' = 'default') => {
+    const id = createId('toast');
+    setToasts((prev) => [...prev.slice(-2), { id, message, tone }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3400);
+  }, []);
+
+  const askConfirm = useCallback((opts: ConfirmOptions) => {
+    setConfirmState(opts);
+    return new Promise<boolean>((resolve) => {
+      confirmResolverRef.current = resolve;
+    });
+  }, []);
+
+  const resolveConfirm = useCallback((accepted: boolean) => {
+    setConfirmState(null);
+    confirmResolverRef.current?.(accepted);
+    confirmResolverRef.current = null;
+  }, []);
+
+  const navigate = useCallback((next: RouteId) => {
+    setRoute(next);
+    if (window.location.hash !== `#${next}`) {
+      window.location.hash = next;
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  // Sync hash changes (back/forward)
+  useEffect(() => {
+    const onHash = () => setRoute(parseHashRoute());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  // Restore existing Supabase session quietly on load (never writes plaintext locally)
+  useEffect(() => {
+    let active = true;
+    const sb = getSupabase();
+    sb.auth
+      .getSession()
+      .then(async ({ data }) => {
+        if (!active || !data.session?.user) return;
+        const user = data.session.user;
+        setAuthUser(user);
+        setCloudState('locked');
+        try {
+          const remote = await fetchCloudEnvelope(user.id);
+          if (!active) return;
+          if (remote.exists && remote.envelope) {
+            setCloudEnvelope(remote.envelope);
+          }
+        } catch (err) {
+          if (!active) return;
+          setCloudState('error');
+          setCloudError(err instanceof Error ? err.message : 'เชื่อมต่อบัญชีไม่ได้ชั่วคราว');
+        }
+      })
+      .catch(() => {
+        // Ignore offline errors quietly when not actively logging in
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Apply theme, reduced motion, and page title
+  useEffect(() => {
+    const mode = getRouteMode(route);
+    document.documentElement.dataset.theme = mode;
+    document.documentElement.dataset.reduce = String(prefs.reduceMotion);
+    document.title =
+      route === 'choose' ? 'ใจเย็นเย็น — พื้นที่เล็กๆ ให้ใจได้พัก' : `${ROUTE_TITLES[route]} — ใจเย็นเย็น`;
+  }, [route, prefs.reduceMotion]);
+
+  // Clear pending debounce timers on unmount
+  useEffect(() => {
+    return () => {
+      if (encryptDebounceRef.current) window.clearTimeout(encryptDebounceRef.current);
+      if (cloudDebounceRef.current) window.clearTimeout(cloudDebounceRef.current);
+    };
+  }, []);
+
+  const scheduleEncryptedPersist = useCallback(
+    (nextWs: SlowWorkspace, pass: string) => {
+      if (encryptDebounceRef.current) {
+        window.clearTimeout(encryptDebounceRef.current);
+      }
+      setSaveStatus('saving');
+      const seq = ++encryptSeqRef.current;
+      encryptDebounceRef.current = window.setTimeout(async () => {
+        try {
+          const env = await encryptWorkspace(nextWs, pass);
+          if (seq !== encryptSeqRef.current) return;
+          saveEncryptedEnvelope(env);
+          setEncryptedEnvelope(env);
+          setSaveStatus('saved');
+        } catch {
+          if (seq !== encryptSeqRef.current) return;
+          setSaveStatus('error');
+          notify('ไม่สามารถเข้ารหัสข้อมูลเพื่อบันทึกได้', 'error');
+        }
+      }, 600);
+    },
+    [notify]
+  );
+
+  const scheduleCloudPersist = useCallback(
+    (nextWs: SlowWorkspace, userId: string, pass: string) => {
+      if (cloudDebounceRef.current) {
+        window.clearTimeout(cloudDebounceRef.current);
+      }
+      setCloudState('syncing');
+      setCloudError('');
+      const seq = ++cloudSeqRef.current;
+      cloudDebounceRef.current = window.setTimeout(async () => {
+        try {
+          const env = await encryptWorkspace(nextWs, pass);
+          if (seq !== cloudSeqRef.current) return;
+          await saveCloudEnvelope(userId, env);
+          if (seq !== cloudSeqRef.current) return;
+          setCloudEnvelope(env);
+          setCloudState('synced');
+        } catch (err) {
+          if (seq !== cloudSeqRef.current) return;
+          setCloudState('error');
+          const msg = err instanceof Error ? err.message : 'ซิงค์ข้อมูลไม่สำเร็จ';
+          setCloudError(msg);
+          notify(msg, 'error');
+        }
+      }, 600);
+    },
+    [notify]
+  );
+
+  const updateWorkspace = useCallback(
+    (updater: (prev: SlowWorkspace) => SlowWorkspace) => {
+      setWorkspace((prev) => {
+        const next = updater(prev);
+        // Never write plaintext to localStorage while signed into encrypted cloud sync
+        if (authUser && cloudPassword && cloudState !== 'locked') {
+          scheduleCloudPersist(next, authUser.id, cloudPassword);
+          return next;
+        }
+        if (storageMode === 'local') {
+          saveLocalWorkspace(next);
+        } else if (storageMode === 'encrypted' && vaultPassphrase && !vaultLocked) {
+          scheduleEncryptedPersist(next, vaultPassphrase);
+        }
+        return next;
+      });
+    },
+    [
+      authUser,
+      cloudPassword,
+      cloudState,
+      storageMode,
+      vaultPassphrase,
+      vaultLocked,
+      scheduleCloudPersist,
+      scheduleEncryptedPersist,
+    ]
+  );
+
+  const hotTimer = useCountdownTimer(60, prefs.soundEnabled, () =>
+    notify('ครบเวลาพักแล้ว ลองเช็กใจตัวเองเบาๆ ดูนะครับ')
+  );
+  const slowTimer = useCountdownTimer(180, prefs.soundEnabled, () =>
+    notify('ครบเวลาพักแล้ว กลับมาทำต่อเมื่อพร้อมได้เลย')
+  );
+
+  const handleTogglePref = (key: keyof UserPrefs, value: boolean) => {
+    const next = { ...prefs, [key]: value };
+    setPrefs(next);
+    if (!savePrefs(next)) {
+      notify('บันทึกการตั้งค่าไม่ได้ ค่านี้จะใช้เฉพาะครั้งนี้', 'error');
+    }
+    if (key === 'soundEnabled' && value) {
+      playGentleChime(true);
+    }
+  };
+
+  const handleSignedIn = async (user: User, password: string, isNewAccount: boolean) => {
+    setAuthUser(user);
+    setCloudError('');
+    setCloudState('syncing');
+    // Strictly clear unencrypted local plaintext when cloud account sync becomes active
+    clearLocalWorkspace();
+    try {
+      const remote = await fetchCloudEnvelope(user.id);
+      if (remote.exists && remote.envelope) {
+        setCloudEnvelope(remote.envelope);
+        try {
+          const restored = await decryptWorkspace(remote.envelope, password);
+          setWorkspace(restored);
+          setCloudPassword(password);
+          setCloudState('synced');
+          notify('เข้าสู่ระบบและโหลดข้อมูลจากบัญชีแล้ว');
+          return {};
+        } catch {
+          // Account password may have changed externally — let user unlock with old password
+          setCloudPassword(null);
+          setCloudState('locked');
+          notify('กรอกรหัสผ่านเดิมเพื่อปลดล็อกข้อมูลที่เก็บไว้ในบัญชี');
+          return { needsOldPassword: true };
+        }
+      }
+
+      // No cloud vault yet: upload current in-memory workspace if non-empty
+      setCloudPassword(password);
+      if (hasWorkspaceData(workspace) || isNewAccount) {
+        const env = await encryptWorkspace(workspace, password);
+        await saveCloudEnvelope(user.id, env);
+        setCloudEnvelope(env);
+      }
+      setCloudState('synced');
+      notify(isNewAccount ? 'สร้างบัญชีและเปิดซิงค์แบบเข้ารหัสแล้ว' : 'เข้าสู่ระบบเรียบร้อยแล้ว');
+      return {};
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'เชื่อมต่อซิงค์ไม่สำเร็จ';
+      setCloudError(msg);
+      setCloudState('error');
+      setCloudPassword(password);
+      notify(msg, 'error');
+      return {};
+    }
+  };
+
+  const handleUnlockCloud = async (pass: string) => {
+    if (!authUser) return;
+    let env = cloudEnvelope;
+    if (!env) {
+      const remote = await fetchCloudEnvelope(authUser.id);
+      if (!remote.exists || !remote.envelope) {
+        setCloudPassword(pass);
+        setCloudState('synced');
+        notify('บัญชีนี้ยังไม่มีข้อมูลเดิม พร้อมเริ่มบันทึกได้เลย');
+        return;
+      }
+      env = remote.envelope;
+      setCloudEnvelope(env);
+    }
+    const restored = await decryptWorkspace(env, pass);
+    clearLocalWorkspace();
+    setWorkspace(restored);
+    setCloudPassword(pass);
+    setCloudError('');
+    setCloudState('synced');
+    notify('ปลดล็อกและโหลดข้อมูลจากบัญชีแล้ว');
+  };
+
+  const handleResetCloudVault = async () => {
+    setCloudEnvelope(null);
+    setWorkspace(createEmptyWorkspace());
+    setCloudState('synced');
+  };
+
+  const handleSignedOut = () => {
+    if (cloudDebounceRef.current) window.clearTimeout(cloudDebounceRef.current);
+    setAuthUser(null);
+    setCloudPassword(null);
+    setCloudEnvelope(null);
+    setCloudError('');
+    setCloudState('signed_out');
+    if (storageMode !== 'local') {
+      setWorkspace(createEmptyWorkspace());
+    }
+    notify('ออกจากระบบแล้ว');
+  };
+
+  const handleSelectMemoryMode = () => {
+    if (encryptDebounceRef.current) window.clearTimeout(encryptDebounceRef.current);
+    clearLocalWorkspace();
+    clearEncryptedEnvelope();
+    setEncryptedEnvelope(null);
+    setVaultPassphrase(null);
+    setVaultLocked(false);
+    setStorageMode('memory');
+    saveStorageMode('memory');
+    setSaveStatus('idle');
+    notify('เปลี่ยนเป็นโหมดความจำชั่วคราวแล้ว (ไม่บันทึกลงเครื่อง)');
+  };
+
+  const handleSelectLocalMode = () => {
+    if (encryptDebounceRef.current) window.clearTimeout(encryptDebounceRef.current);
+    clearEncryptedEnvelope();
+    setEncryptedEnvelope(null);
+    setVaultPassphrase(null);
+    setVaultLocked(false);
+    setStorageMode('local');
+    saveStorageMode('local');
+    saveLocalWorkspace(workspace);
+    setSaveStatus('saved');
+    notify('เปลี่ยนเป็นเก็บในเครื่องแบบไม่ล็อกแล้ว');
+  };
+
+  const handleEnableEncrypted = async (passphrase: string) => {
+    try {
+      setSaveStatus('saving');
+      const env = await encryptWorkspace(workspace, passphrase);
+      clearLocalWorkspace();
+      saveEncryptedEnvelope(env);
+      saveStorageMode('encrypted');
+      setEncryptedEnvelope(env);
+      setVaultPassphrase(passphrase);
+      setVaultLocked(false);
+      setStorageMode('encrypted');
+      setSaveStatus('saved');
+      notify('เปิดโหมดเข้ารหัสในเครื่องเรียบร้อยแล้ว');
+    } catch (err) {
+      setSaveStatus('error');
+      notify(err instanceof Error ? err.message : 'เปิดโหมดเข้ารหัสไม่สำเร็จ', 'error');
+    }
+  };
+
+  const handleUnlockEncrypted = async (passphrase: string) => {
+    if (!encryptedEnvelope) return;
+    try {
+      const restored = await decryptWorkspace(encryptedEnvelope, passphrase);
+      setWorkspace(restored);
+      setVaultPassphrase(passphrase);
+      setVaultLocked(false);
+      setSaveStatus('saved');
+      notify('ปลดล็อกข้อมูลเรียบร้อยแล้ว');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'รหัสผ่านไม่ถูกต้อง', 'error');
+    }
+  };
+
+  const handleLockVault = () => {
+    if (encryptDebounceRef.current) window.clearTimeout(encryptDebounceRef.current);
+    setVaultPassphrase(null);
+    setVaultLocked(true);
+    setWorkspace(createEmptyWorkspace());
+    notify('ล็อกข้อมูลแล้ว');
+  };
+
+  const handleImportEncrypted = async (env: EncryptedEnvelope, passphrase: string) => {
+    try {
+      const restored = await decryptWorkspace(env, passphrase);
+      clearLocalWorkspace();
+      saveEncryptedEnvelope(env);
+      saveStorageMode('encrypted');
+      setEncryptedEnvelope(env);
+      setWorkspace(restored);
+      setVaultPassphrase(passphrase);
+      setVaultLocked(false);
+      setStorageMode('encrypted');
+      setSaveStatus('saved');
+      notify('กู้คืนข้อมูลจากไฟล์สำรองเข้ารหัสเรียบร้อยแล้ว');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'ไม่สามารถปลดล็อกไฟล์สำรองได้', 'error');
+    }
+  };
+
+  const handleClearAllData = async () => {
+    if (encryptDebounceRef.current) window.clearTimeout(encryptDebounceRef.current);
+    if (cloudDebounceRef.current) window.clearTimeout(cloudDebounceRef.current);
+    clearAllPersistedData();
+    setWorkspace(createEmptyWorkspace());
+    setEncryptedEnvelope(null);
+    setVaultPassphrase(null);
+    setVaultLocked(false);
+    setStorageMode('memory');
+    setSaveStatus('idle');
+    notify('ล้างข้อมูลในเครื่องทั้งหมดเรียบร้อยแล้ว');
+  };
+
+  const handleClearHot = async () => {
+    const ok = await askConfirm({
+      title: 'ล้างพื้นที่ใจร้อนร้อนทั้งหมด?',
+      text: 'ข้อความในห้องระบาย ร่างไว้ก่อน เข้าใจตัวเอง ถังพัก และแผงฟองสบู่จะถูกรีเซ็ตทันที',
+      confirmLabel: 'ล้างทั้งหมด',
+      danger: true,
+    });
+    if (!ok) return;
+    setHotSession(createInitialHotSession());
+    hotTimer.reset();
+    notify('ล้างพื้นที่ใจร้อนร้อนเรียบร้อยแล้ว');
+  };
+
+  const accountLabel = authUser ? getDisplayName(authUser) : undefined;
+
+  return (
+    <AppShell
+      route={route}
+      prefs={prefs}
+      accountLabel={accountLabel}
+      onOpenAuth={() => setAuthOpen(true)}
+      onNavigate={navigate}
+    >
+      {route === 'choose' && <ChooseView onNavigate={navigate} />}
+
+      {route.startsWith('hot-') && (
+        <HotViews
+          route={route}
+          session={hotSession}
+          timer={hotTimer.timer}
+          soundEnabled={prefs.soundEnabled}
+          onNavigate={navigate}
+          onUpdateSession={setHotSession}
+          onTimerSelect={hotTimer.selectDuration}
+          onTimerToggle={hotTimer.toggle}
+          onTimerReset={hotTimer.reset}
+          onNotify={notify}
+          onConfirm={askConfirm}
+        />
+      )}
+
+      {route.startsWith('slow-') && (
+        <SlowViews
+          route={route}
+          workspace={workspace}
+          selectedDate={selectedDate}
+          onChangeDate={setSelectedDate}
+          storageMode={storageMode}
+          vaultLocked={vaultLocked}
+          saveStatus={saveStatus}
+          encryptedEnvelope={encryptedEnvelope}
+          accountLabel={accountLabel}
+          cloudState={cloudState}
+          cloudError={cloudError}
+          onOpenAuth={() => setAuthOpen(true)}
+          timer={slowTimer.timer}
+          onNavigate={navigate}
+          onUpdateWorkspace={updateWorkspace}
+          onTimerSelect={slowTimer.selectDuration}
+          onTimerToggle={slowTimer.toggle}
+          onTimerReset={slowTimer.reset}
+          onSelectMemoryMode={handleSelectMemoryMode}
+          onSelectLocalMode={handleSelectLocalMode}
+          onEnableEncrypted={handleEnableEncrypted}
+          onUnlockEncrypted={handleUnlockEncrypted}
+          onLockVault={handleLockVault}
+          onImportEncrypted={handleImportEncrypted}
+          onClearAllData={handleClearAllData}
+          onNotify={notify}
+          onConfirm={askConfirm}
+        />
+      )}
+
+      {(route === 'settings' || route === 'help' || route === 'about') && (
+        <UtilityViews
+          route={route}
+          prefs={prefs}
+          accountLabel={accountLabel}
+          cloudState={cloudState}
+          onOpenAuth={() => setAuthOpen(true)}
+          onTogglePref={handleTogglePref}
+          onClearHot={handleClearHot}
+          onNavigate={navigate}
+        />
+      )}
+
+      {/* Polite accessible toast feedback */}
+      <div
+        aria-live="polite"
+        aria-atomic="false"
+        className="pointer-events-none fixed bottom-16 left-1/2 z-50 flex w-[calc(100%-32px)] max-w-sm -translate-x-1/2 flex-col gap-2 no-print"
+      >
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className={`rounded-2xl px-4 py-3 text-center text-sm font-medium shadow-lg ${
+              t.tone === 'error'
+                ? 'bg-[var(--danger)] text-white'
+                : 'bg-[var(--ink)] text-white'
+            }`}
+          >
+            {t.message}
+          </div>
+        ))}
+      </div>
+
+      <AuthDialog
+        open={authOpen}
+        user={authUser}
+        cloudState={cloudState}
+        cloudError={cloudError}
+        needsUnlock={Boolean(authUser && cloudState === 'locked')}
+        hasLocalData={hasWorkspaceData(workspace)}
+        onClose={() => setAuthOpen(false)}
+        onSignedIn={handleSignedIn}
+        onUnlockWithPassword={handleUnlockCloud}
+        onResetCloudVault={handleResetCloudVault}
+        onSignedOut={handleSignedOut}
+        onNotify={notify}
+      />
+
+      <ConfirmDialog options={confirmState} onResolve={resolveConfirm} />
+    </AppShell>
+  );
+}
