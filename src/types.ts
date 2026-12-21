@@ -114,6 +114,7 @@ export interface HotSession {
   ventText: string;
   draftRaw: string;
   draftReviewed: string;
+  draftCooldownDone?: boolean;
   reflect: ReflectDraft;
   trash: TrashItem[];
   popped: number[];
@@ -131,6 +132,8 @@ export interface UserPrefs {
   reduceMotion: boolean;
   ambientEffects: boolean;
   soundEnabled: boolean;
+  darkMode: boolean;
+  largeText: boolean;
 }
 
 export interface EncryptedEnvelope {
@@ -158,4 +161,6 @@ export interface ToastItem {
   id: string;
   message: string;
   tone?: 'default' | 'error';
+  undoLabel?: string;
+  onUndo?: () => void;
 }

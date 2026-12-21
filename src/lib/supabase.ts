@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
+import type { SupabaseClient, User } from '@supabase/supabase-js';
 import type { EncryptedEnvelope } from '../types';
 import { isEncryptedEnvelope } from './crypto';
 
@@ -14,19 +14,21 @@ export const ENCRYPTED_TABLE = 'encrypted_workspaces';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-let cachedClient: SupabaseClient | null = null;
+let cachedClientPromise: Promise<SupabaseClient> | null = null;
 
-export function getSupabase(): SupabaseClient {
-  if (!cachedClient) {
-    cachedClient = createClient(supabaseUrl, supabaseKey, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: false,
-      },
-    });
+export async function getSupabase(): Promise<SupabaseClient> {
+  if (!cachedClientPromise) {
+    cachedClientPromise = import('@supabase/supabase-js').then(({ createClient }) =>
+      createClient(supabaseUrl, supabaseKey, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: false,
+        },
+      })
+    );
   }
-  return cachedClient;
+  return cachedClientPromise;
 }
 
 export function normalizeUsername(value: string): string {
@@ -66,8 +68,8 @@ export function validateAuthIdentifier(
     if (!EMAIL_RE.test(email)) {
       return { ok: false, kind: 'email', identifier: email, email, error: 'รูปแบบอีเมลไม่ถูกต้อง' };
     }
-    if (password.length < 6) {
-      return { ok: false, kind: 'email', identifier: email, email, error: 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร' };
+    if (password.length < 8) {
+      return { ok: false, kind: 'email', identifier: email, email, error: 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร' };
     }
     return { ok: true, kind: 'email', identifier: email, email, error: '' };
   }
@@ -121,10 +123,10 @@ export function friendlyAuthError(message: string): string {
     return 'บัญชีนี้ยังรอการยืนยันอีเมล กรุณาตรวจสอบกล่องข้อความของคุณก่อนเข้าสู่ระบบ';
   }
   if (m.includes('already registered') || m.includes('user already exists')) {
-    return 'อีเมลนี้มีบัญชีอยู่แล้ว ลองสลับไปที่หน้าเข้าสู่ระบบได้เลยครับ';
+    return 'อีเมลนี้มีบัญชีอยู่แล้ว ลองสลับไปที่หน้าเข้าสู่ระบบได้เลย';
   }
   if (m.includes('password should be at least')) {
-    return 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร';
+    return 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร';
   }
   if (m.includes('rate limit') || m.includes('too many requests')) {
     return 'ลองทำรายการถี่เกินไป กรุณารอสักครู่แล้วลองใหม่';
@@ -158,7 +160,7 @@ export async function resolveLoginEmail(
   kind: 'email' | 'username'
 ): Promise<string | null> {
   if (kind === 'email') return identifier.trim().toLowerCase();
-  const sb = getSupabase();
+  const sb = await getSupabase();
   const { data, error } = await sb.rpc('resolve_login_email', {
     p_username: normalizeUsername(identifier),
   });
@@ -166,7 +168,7 @@ export async function resolveLoginEmail(
     const m = error.message.toLowerCase();
     const c = (error.code || '').toUpperCase();
     if (c === 'PGRST202' || c === '42883' || m.includes('could not find the function')) {
-      throw new Error('ระบบค้นหาชื่อผู้ใช้ยังไม่พร้อม กรุณาใช้อีเมลเข้าสู่ระบบแทนนะครับ');
+      throw new Error('ระบบค้นหาชื่อผู้ใช้ยังไม่พร้อม กรุณาใช้อีเมลเข้าสู่ระบบแทน');
     }
     throw new Error('ไม่สามารถตรวจสอบชื่อผู้ใช้ได้ กรุณาใช้อีเมลเข้าสู่ระบบแทน');
   }
@@ -184,7 +186,7 @@ export async function upsertUserProfile(
   const checked = validateUsername(username);
   if (!checked.ok || !checked.username) return { ok: true };
   try {
-    const sb = getSupabase();
+    const sb = await getSupabase();
     const { error } = await sb.from('user_profiles').upsert(
       {
         user_id: userId,
@@ -206,7 +208,7 @@ export async function upsertUserProfile(
 export async function fetchCloudEnvelope(
   userId: string
 ): Promise<{ exists: boolean; envelope: EncryptedEnvelope | null; updatedAt: string | null }> {
-  const sb = getSupabase();
+  const sb = await getSupabase();
   const { data, error } = await sb
     .from(ENCRYPTED_TABLE)
     .select('payload, updated_at')
@@ -225,7 +227,7 @@ export async function fetchCloudEnvelope(
 }
 
 export async function saveCloudEnvelope(userId: string, envelope: EncryptedEnvelope): Promise<void> {
-  const sb = getSupabase();
+  const sb = await getSupabase();
   // Strip local-only updatedAt field from the JSON envelope so schema stays spotless
   const payload = {
     version: envelope.version,
@@ -243,13 +245,13 @@ export async function saveCloudEnvelope(userId: string, envelope: EncryptedEnvel
 }
 
 export async function deleteCloudEnvelope(userId: string): Promise<void> {
-  const sb = getSupabase();
+  const sb = await getSupabase();
   const { error } = await sb.from(ENCRYPTED_TABLE).delete().eq('user_id', userId);
   if (error) throw new Error(friendlySyncError(error.message, error.code));
 }
 
 export async function deleteUserAccount(): Promise<void> {
-  const sb = getSupabase();
+  const sb = await getSupabase();
   const { error } = await sb.rpc('delete_user_account');
   if (error) {
     const m = error.message.toLowerCase();

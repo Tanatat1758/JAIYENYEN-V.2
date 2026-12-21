@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Check,
   Copy,
+  Phone,
   Play,
   RotateCcw,
   Trash2,
@@ -31,6 +32,7 @@ interface HotViewsProps {
   soundEnabled: boolean;
   onNavigate: (route: RouteId) => void;
   onUpdateSession: (updater: (prev: HotSession) => HotSession) => void;
+  onSendNextStepToSlow: (text: string) => void;
   onTimerSelect: (sec: number) => void;
   onTimerToggle: () => void;
   onTimerReset: () => void;
@@ -64,6 +66,7 @@ export function HotViews({
   soundEnabled,
   onNavigate,
   onUpdateSession,
+  onSendNextStepToSlow,
   onTimerSelect,
   onTimerToggle,
   onTimerReset,
@@ -71,6 +74,22 @@ export function HotViews({
   onConfirm,
 }: HotViewsProps) {
   const [popEffects, setPopEffects] = useState<PopFeedback[]>([]);
+  const [draftCooldownEnd, setDraftCooldownEnd] = useState<number | null>(null);
+  const [draftCooldownSec, setDraftCooldownSec] = useState(0);
+
+  useEffect(() => {
+    if (!draftCooldownEnd) return;
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((draftCooldownEnd - Date.now()) / 1000));
+      setDraftCooldownSec(rem);
+      if (rem <= 0) {
+        setDraftCooldownEnd(null);
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 250);
+    return () => window.clearInterval(id);
+  }, [draftCooldownEnd]);
 
   const moveToTrash = (source: TrashItem['source'], label: string, text: string) => {
     const trimmed = text.trim();
@@ -90,7 +109,7 @@ export function HotViews({
       await navigator.clipboard.writeText(text);
       onNotify(successMsg);
     } catch {
-      onNotify('ไม่สามารถคัดลอกอัตโนมัติได้ ลองเลือกข้อความแล้วกดคัดลอกเองนะครับ', 'error');
+      onNotify('ไม่สามารถคัดลอกอัตโนมัติได้ ลองเลือกข้อความแล้วกดคัดลอกเอง', 'error');
     }
   };
 
@@ -101,7 +120,7 @@ export function HotViews({
         <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-8 shadow-[var(--shadow-card)]">
           <div className="flex flex-col-reverse gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="max-w-lg">
-              <p className="type-meta mb-2">โหมดใจร้อนร้อน · พื้นที่สีส้มอุ่น</p>
+              <p className="type-meta mb-2">โหมดใจร้อนร้อน</p>
               <h1 className="type-display">
                 ให้ความรู้สึกมีที่วาง
                 <br />
@@ -110,26 +129,19 @@ export function HotViews({
               <p className="type-muted mt-3">
                 ไม่ต้องดับทุกความรู้สึกทันที แค่เว้นพื้นที่เล็กๆ ให้ตัวเองได้หยุดและหายใจ
               </p>
-              <div className="mt-5 flex flex-wrap items-center gap-3">
+              <div className="mt-5">
                 <button
                   type="button"
                   onClick={() => onNavigate('hot-pause')}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
                 >
                   <Play className="h-4 w-4" aria-hidden="true" />
-                  พักกับตัวเอง 1 นาที
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('slow-overview')}
-                  className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--line)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-soft)] hover:text-[var(--ink)] cursor-pointer whitespace-nowrap"
-                >
-                  ไปโหมดใจค่อยค่อย
+                  พักหายใจ 1 นาที
                 </button>
               </div>
             </div>
             <div className="shrink-0">
-              <FlameMascot interactive size="lg" />
+              <FlameMascot size="lg" />
             </div>
           </div>
         </section>
@@ -211,11 +223,6 @@ export function HotViews({
               <span className="font-medium text-[var(--ink)]">
                 {poppedCount} / {BUBBLE_COUNT} ฟอง
               </span>
-              {session.popRounds > 0 && (
-                <span className="text-xs text-[var(--ink-subtle)]">
-                  · ครบแล้ว {session.popRounds} รอบ
-                </span>
-              )}
             </div>
             <button
               type="button"
@@ -244,8 +251,8 @@ export function HotViews({
                     data-variant={variant}
                     onClick={() => popBubble(idx)}
                     aria-pressed={isPopped}
+                    aria-disabled={isPopped}
                     aria-label={isPopped ? `ฟองที่ ${idx + 1} แตกแล้ว` : `กดฟองที่ ${idx + 1}`}
-                    disabled={isPopped}
                     className={`h-full w-full rounded-full transition-transform duration-150 ${
                       isPopped
                         ? 'soap-bubble-popped scale-90 cursor-default'
@@ -274,7 +281,7 @@ export function HotViews({
           {allDone && (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--accent-soft)] p-4">
               <p className="text-sm text-[var(--ink)]">
-                ครบทั้ง 36 ฟองแล้ว ตอนนี้หายใจสบายขึ้นบ้างไหมครับ
+                ครบทั้ง 36 ฟองแล้ว ตอนนี้หายใจสบายขึ้นบ้างไหม
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -345,9 +352,7 @@ export function HotViews({
           />
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <span className="type-meta tabular-nums">
-              {session.ventText.length} ตัวอักษร · เก็บเฉพาะรอบนี้
-            </span>
+            <span className="type-meta">เก็บเฉพาะรอบนี้ รีเฟรชเมื่อไรข้อความจะหายไป</span>
 
             <div className="flex flex-wrap gap-2">
               <button
@@ -368,6 +373,20 @@ export function HotViews({
                 วางลงถังพักข้อความ
               </button>
             </div>
+          </div>
+
+          <div className="mt-5 border-t border-[var(--line)] pt-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="type-meta flex items-center gap-1.5">
+              <Phone className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+              <span>ต้องการคนรับฟัง? สายด่วนสุขภาพจิต 1323 (ฟรี ตลอด 24 ชั่วโมง)</span>
+            </p>
+            <button
+              type="button"
+              onClick={() => onNavigate('help')}
+              className="text-xs font-medium text-[var(--accent-ink)] hover:underline cursor-pointer whitespace-nowrap"
+            >
+              ดูช่องทางช่วยเหลือ
+            </button>
           </div>
         </section>
       </div>
@@ -579,7 +598,7 @@ export function HotViews({
                   </pre>
                 ) : (
                   <p className="text-sm text-[var(--ink-muted)]">
-                    ยังไม่ได้กรอกข้อความไว้ ไม่เป็นไรเลยครับ แวะมาพักใจได้เสมอ
+                    ยังไม่ได้กรอกข้อความไว้ ไม่เป็นไรเลย แวะมาพักใจได้เสมอ
                   </p>
                 )}
               </div>
@@ -601,6 +620,16 @@ export function HotViews({
                   <Copy className="h-4 w-4" aria-hidden="true" />
                   คัดลอกสรุป
                 </button>
+                {r.nextStep.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => onSendNextStepToSlow(r.nextStep.trim())}
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-4 text-sm font-medium text-[var(--accent-ink)] hover:opacity-90 cursor-pointer"
+                  >
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    ส่งก้าวถัดไปเข้าโหมดใจค่อยค่อย
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={!summaryText}
@@ -668,16 +697,42 @@ export function HotViews({
           </section>
         </div>
 
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             disabled={!session.draftReviewed.trim()}
-            onClick={() => copyText(session.draftReviewed, 'คัดลอกฉบับปรับแล้วเรียบร้อย')}
+            onClick={() => {
+              if (draftCooldownSec > 0) return;
+              if (draftCooldownEnd === null && !session.draftReviewed.trim()) return;
+              if (draftCooldownEnd === null && session.draftCooldownDone !== true) {
+                setDraftCooldownEnd(Date.now() + 30_000);
+                return;
+              }
+              copyText(session.draftReviewed, 'คัดลอกฉบับปรับแล้วเรียบร้อย');
+            }}
             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-45 cursor-pointer"
           >
             <Copy className="h-4 w-4" aria-hidden="true" />
-            คัดลอกฉบับปรับแล้ว
+            {draftCooldownSec > 0
+              ? `รอทบทวนสักครู่ (${draftCooldownSec} วิ)`
+              : 'คัดลอกฉบับปรับแล้ว'}
           </button>
+
+          {draftCooldownSec > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setDraftCooldownEnd(null);
+                setDraftCooldownSec(0);
+                onUpdateSession((prev) => ({ ...prev, draftCooldownDone: true }));
+                copyText(session.draftReviewed, 'คัดลอกฉบับปรับแล้วเรียบร้อย');
+              }}
+              className="min-h-[42px] px-2 text-xs font-medium text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:underline cursor-pointer"
+            >
+              ข้ามและคัดลอกเลย
+            </button>
+          )}
+
           <button
             type="button"
             disabled={!session.draftRaw.trim() && !session.draftReviewed.trim()}
@@ -689,7 +744,14 @@ export function HotViews({
                 .filter(Boolean)
                 .join('\n\n');
               moveToTrash('draft', 'ข้อความจากร่างไว้ก่อน', combined);
-              onUpdateSession((prev) => ({ ...prev, draftRaw: '', draftReviewed: '' }));
+              onUpdateSession((prev) => ({
+                ...prev,
+                draftRaw: '',
+                draftReviewed: '',
+                draftCooldownDone: false,
+              }));
+              setDraftCooldownEnd(null);
+              setDraftCooldownSec(0);
               onNotify('ย้ายฉบับร่างไปวางในถังพักข้อความแล้ว');
             }}
             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] disabled:opacity-45 cursor-pointer"

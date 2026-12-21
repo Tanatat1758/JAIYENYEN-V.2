@@ -88,7 +88,7 @@ export function AuthDialog({
         setErrorMsg('อีเมล ชื่อผู้ใช้ หรือรหัสผ่านไม่ถูกต้อง');
         return;
       }
-      const sb = getSupabase();
+      const sb = await getSupabase();
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error || !data.user) {
         setErrorMsg(friendlyAuthError(error?.message || ''));
@@ -126,19 +126,7 @@ export function AuthDialog({
     }
     setBusy(true);
     try {
-      if (nameCheck.username) {
-        try {
-          const existing = await resolveLoginEmail(nameCheck.username, 'username');
-          if (existing) {
-            setErrorMsg('ชื่อผู้ใช้นี้มีคนใช้แล้ว กรุณาเลือกชื่ออื่น');
-            return;
-          }
-        } catch {
-          // Allow registration by email even if username lookup RPC isn't available
-        }
-      }
-
-      const sb = getSupabase();
+      const sb = await getSupabase();
       const meta = nameCheck.username
         ? { username: nameCheck.username, display_name: nameCheck.username }
         : undefined;
@@ -153,14 +141,14 @@ export function AuthDialog({
       }
       if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
         setTab('login');
-        setInfoMsg('อีเมลนี้มีบัญชีอยู่แล้ว กดเข้าสู่ระบบได้เลยครับ');
+        setInfoMsg('อีเมลนี้มีบัญชีอยู่แล้ว กดเข้าสู่ระบบได้เลย');
         return;
       }
       if (data.session && data.user) {
         if (nameCheck.username) {
           const prof = await upsertUserProfile(data.user.id, nameCheck.username, check.email);
           if (prof.duplicate) {
-            onNotify('สมัครสมาชิกสำเร็จ แต่ชื่อผู้ใช้นี้ซ้ำ จึงใช้อีเมลแทนก่อนนะครับ');
+            onNotify('สมัครสมาชิกสำเร็จ แต่ชื่อผู้ใช้นี้ซ้ำ จึงใช้อีเมลแทนก่อน');
           }
         }
         await onSignedIn(data.user, password, true);
@@ -170,7 +158,7 @@ export function AuthDialog({
       }
       setTab('login');
       setPassword('');
-      setInfoMsg('สร้างบัญชีแล้ว กรุณาตรวจสอบอีเมลเพื่อยืนยันก่อนเข้าสู่ระบบครับ');
+      setInfoMsg('สร้างบัญชีแล้ว กรุณาตรวจสอบอีเมลเพื่อยืนยันก่อนเข้าสู่ระบบ');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'สมัครสมาชิกไม่สำเร็จ กรุณาลองอีกครั้ง');
     } finally {
@@ -201,7 +189,8 @@ export function AuthDialog({
     setBusy(true);
     setErrorMsg('');
     try {
-      await getSupabase().auth.signOut({ scope: 'local' });
+      const sb = await getSupabase();
+      await sb.auth.signOut({ scope: 'local' });
     } catch {
       // Clear local session regardless
     } finally {
@@ -233,7 +222,8 @@ export function AuthDialog({
     setErrorMsg('');
     try {
       await deleteUserAccount();
-      await getSupabase().auth.signOut({ scope: 'local' });
+      const sb = await getSupabase();
+      await sb.auth.signOut({ scope: 'local' });
       onSignedOut();
       onNotify('ลบบัญชีและข้อมูลทั้งหมดเรียบร้อยแล้ว');
       onClose();
@@ -479,7 +469,7 @@ export function AuthDialog({
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder={tab === 'register' ? 'อย่างน้อย 6 ตัวอักษร' : 'กรอกรหัสผ่าน'}
+                    placeholder={tab === 'register' ? 'อย่างน้อย 8 ตัวอักษร' : 'กรอกรหัสผ่าน'}
                     autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
                     className="w-full rounded-xl border border-[var(--line)] bg-[var(--canvas)] px-3.5 py-2.5 text-sm text-[var(--ink)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-none"
                   />

@@ -19,6 +19,7 @@ import {
   ENERGY_LABELS,
   JOURNAL_PROMPTS,
   NEEDED_HINTS,
+  QUICK_GOAL_PRESETS,
   REST_ACTIVITIES,
   REST_FEELINGS,
   STATUS_LABELS,
@@ -72,7 +73,11 @@ interface SlowViewsProps {
   onLockVault: () => void;
   onImportEncrypted: (envelope: EncryptedEnvelope, passphrase: string) => Promise<void>;
   onClearAllData: () => Promise<void>;
-  onNotify: (msg: string, tone?: 'default' | 'error') => void;
+  onNotify: (
+    msg: string,
+    tone?: 'default' | 'error',
+    undo?: { label: string; onUndo: () => void }
+  ) => void;
   onConfirm: (opts: {
     title: string;
     text: string;
@@ -120,8 +125,11 @@ export function SlowViews({
   // Check-in note local state
   const currentCheckIn = workspace.checkIns[selectedDate];
   const [energyNote, setEnergyNote] = useState(currentCheckIn?.note ?? '');
+  const [energySavedFlash, setEnergySavedFlash] = useState(false);
+  const [energyError, setEnergyError] = useState('');
   useEffect(() => {
     setEnergyNote(workspace.checkIns[selectedDate]?.note ?? '');
+    setEnergyError('');
   }, [selectedDate, workspace.checkIns]);
 
   // Schedule form state
@@ -130,9 +138,9 @@ export function SlowViews({
   const [goalSlot, setGoalSlot] = useState<TimeSlot>('flexible');
   const [goalNote, setGoalNote] = useState('');
 
-  // Rest pause form state
+  // Rest pause form state (start unselected so logs aren't biased positive)
   const [restActivity, setRestActivity] = useState(REST_ACTIVITIES[0].id);
-  const [restFeeling, setRestFeeling] = useState('better');
+  const [restFeeling, setRestFeeling] = useState('');
   const [restNote, setRestNote] = useState('');
 
   // Journal form state
@@ -177,13 +185,69 @@ export function SlowViews({
   const summary = getDaySummary(workspace, selectedDate);
   const dayGoals = workspace.goals.filter((g) => g.plannedDate === selectedDate);
 
+  const storageStatusLabel = accountLabel
+    ? cloudState === 'locked'
+      ? `บัญชี ${accountLabel} · รอปลดล็อก`
+      : cloudState === 'syncing'
+        ? 'กำลังเข้ารหัสและซิงค์...'
+        : cloudState === 'error'
+          ? 'ซิงค์ไม่ได้ชั่วคราว'
+          : `ซิงค์กับบัญชี ${accountLabel}`
+    : storageMode === 'encrypted'
+      ? vaultLocked
+        ? 'เข้ารหัสในเครื่อง · ล็อกอยู่'
+        : saveStatus === 'saving'
+          ? 'กำลังเข้ารหัส...'
+          : 'เข้ารหัสในเครื่อง'
+      : storageMode === 'local'
+        ? 'เก็บในเครื่องนี้ (ไม่เข้ารหัส)'
+        : 'ความจำชั่วคราว · หายเมื่อรีเฟรช';
+
+  const savedJournal = workspace.journals[selectedDate];
+  const isJournalDirty = (() => {
+    const base = savedJournal ?? {
+      tried: '',
+      needed: '',
+      neededHints: [] as string[],
+      thankSelf: '',
+      freeNote: '',
+    };
+    return (
+      journalDraft.tried !== base.tried ||
+      journalDraft.needed !== base.needed ||
+      journalDraft.thankSelf !== base.thankSelf ||
+      journalDraft.freeNote !== base.freeNote ||
+      journalDraft.neededHints.join('|') !== base.neededHints.join('|')
+    );
+  })();
+
+  const handleJournalDateChange = async (nextDate: string) => {
+    if (nextDate === selectedDate) return;
+    if (isJournalDirty) {
+      const ok = await onConfirm({
+        title: 'เปลี่ยนวันโดยยังไม่บันทึก?',
+        text: 'ข้อความในบันทึกวันที่นี้ยังไม่ได้กดเก็บ หากเปลี่ยนวันข้อความที่แก้ไว้จะหายไป',
+        confirmLabel: 'เปลี่ยนวันเลย',
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    onChangeDate(nextDate);
+  };
+
+  const flashEnergySaved = () => {
+    setEnergySavedFlash(true);
+    setEnergyError('');
+    window.setTimeout(() => setEnergySavedFlash(false), 1800);
+  };
+
   if (route === 'slow-overview') {
     return (
       <div className="animate-page-in space-y-6">
         {/* Compact greeting + Thai Buddhist Era date picker (keeps core cards above the fold!) */}
         <section className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
-            <CloudMascot interactive size="sm" className="hidden sm:block shrink-0" />
+            <CloudMascot size="sm" className="hidden sm:block shrink-0" />
             <div>
               <h1 className="type-page-title">วันนี้ไม่ต้องทำทุกอย่าง แค่สิ่งที่พอไหว</h1>
               <p className="type-muted mt-0.5">
@@ -206,6 +270,13 @@ export function SlowViews({
                     : 'เริ่มจากเช็กพลังของตัวเองเบาๆ หรือเพิ่มก้าวเล็กๆ สักหนึ่งอย่าง';
                 })()}
               </p>
+              <button
+                type="button"
+                onClick={() => onNavigate('slow-data')}
+                className="mt-1 inline-flex items-center text-xs font-medium text-[var(--accent-ink)] hover:underline cursor-pointer"
+              >
+                การบันทึก: {storageStatusLabel}
+              </button>
             </div>
           </div>
           <div className="shrink-0">
@@ -230,21 +301,21 @@ export function SlowViews({
                     type="button"
                     role="radio"
                     aria-checked={active}
-                    onClick={() => {
-                      onUpdateWorkspace((prev) => ({
-                        ...prev,
-                        checkIns: {
-                          ...prev.checkIns,
-                          [selectedDate]: {
-                            dateKey: selectedDate,
-                            level: lvl,
-                            note: energyNote.trim(),
-                            updatedAt: Date.now(),
+                      onClick={() => {
+                        onUpdateWorkspace((prev) => ({
+                          ...prev,
+                          checkIns: {
+                            ...prev.checkIns,
+                            [selectedDate]: {
+                              dateKey: selectedDate,
+                              level: lvl,
+                              note: energyNote.trim(),
+                              updatedAt: Date.now(),
+                            },
                           },
-                        },
-                      }));
-                      onNotify(`บันทึกพลังระดับ ${lvl} (${ENERGY_LABELS[lvl - 1]}) แล้ว`);
-                    }}
+                        }));
+                        flashEnergySaved();
+                      }}
                     className={`flex min-h-[78px] flex-col items-center justify-start rounded-2xl border px-1 pt-3 pb-2 text-center transition-colors cursor-pointer ${
                       active
                         ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
@@ -259,41 +330,59 @@ export function SlowViews({
             </div>
 
             <div className="mt-5 flex-1">
-              <label htmlFor="overview-energy-note" className="mb-1.5 block text-sm font-medium text-[var(--ink)]">
-                มีอะไรอยากบอกตัวเองไหม
-              </label>
+              <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                <label htmlFor="overview-energy-note" className="block text-sm font-medium text-[var(--ink)]">
+                  มีอะไรอยากบอกตัวเองไหม
+                </label>
+                {energySavedFlash && (
+                  <span className="text-xs font-medium text-[var(--accent-ink)]" role="status">
+                    บันทึกแล้ว
+                  </span>
+                )}
+              </div>
               <div className="flex gap-2">
                 <input
                   id="overview-energy-note"
                   type="text"
                   value={energyNote}
-                  onChange={(e) => setEnergyNote(e.target.value)}
+                  onChange={(e) => {
+                    setEnergyNote(e.target.value);
+                    if (energyError) setEnergyError('');
+                  }}
                   placeholder="เช่น วันนี้นอนน้อย แต่ยังพอไหว..."
                   className="min-w-0 flex-1 rounded-xl border border-[var(--line)] bg-[var(--canvas)] px-3.5 py-2.5 text-[var(--ink)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => {
-                    const level = currentCheckIn?.level ?? 3;
+                    if (!currentCheckIn) {
+                      setEnergyError('กรุณาเลือกระดับพลัง (1–5) ด้านบนก่อนบันทึกข้อความ');
+                      return;
+                    }
                     onUpdateWorkspace((prev) => ({
                       ...prev,
                       checkIns: {
                         ...prev.checkIns,
                         [selectedDate]: {
                           dateKey: selectedDate,
-                          level,
+                          level: currentCheckIn.level,
                           note: energyNote.trim(),
                           updatedAt: Date.now(),
                         },
                       },
                     }));
-                    onNotify('บันทึกข้อความสั้นๆ แล้ว');
+                    flashEnergySaved();
                   }}
                   className="min-h-[44px] shrink-0 rounded-xl bg-[var(--accent)] px-4 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
                 >
                   บันทึก
                 </button>
               </div>
+              {energyError && (
+                <p role="alert" className="mt-2 text-xs text-[var(--danger)]">
+                  {energyError}
+                </p>
+              )}
             </div>
           </section>
 
@@ -363,46 +452,6 @@ export function SlowViews({
             )}
           </section>
         </div>
-
-        {/* Quiet shortcuts */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <button
-            type="button"
-            onClick={() => onNavigate('slow-pause')}
-            className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 text-left transition-colors hover:bg-[var(--surface-soft)] cursor-pointer"
-          >
-            <p className="text-sm font-medium text-[var(--ink)]">เวลาพักของฉัน</p>
-            <p className="type-meta mt-0.5">ตั้งเวลาพักสายตาหรือหายใจช้าๆ</p>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('slow-journal')}
-            className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 text-left transition-colors hover:bg-[var(--surface-soft)] cursor-pointer"
-          >
-            <p className="text-sm font-medium text-[var(--ink)]">บันทึกถึงตัวเอง</p>
-            <p className="type-meta mt-0.5">ทบทวนเบาๆ ไม่ต้องเขียนครบทุกช่อง</p>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('slow-data')}
-            className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 text-left transition-colors hover:bg-[var(--surface-soft)] cursor-pointer"
-          >
-            <p className="text-sm font-medium text-[var(--ink)]">ดูแลข้อมูล</p>
-            <p className="type-meta mt-0.5">
-              {accountLabel
-                ? cloudState === 'locked'
-                  ? `บัญชี ${accountLabel} · รอปลดล็อก`
-                  : cloudState === 'syncing'
-                    ? 'กำลังเข้ารหัสและซิงค์...'
-                    : `ซิงค์กับบัญชี ${accountLabel}`
-                : storageMode === 'encrypted'
-                  ? 'กำลังเก็บแบบเข้ารหัสในเครื่อง'
-                  : storageMode === 'local'
-                    ? 'กำลังเก็บไว้ในเครื่องนี้'
-                    : 'ความจำชั่วคราว (ไม่บันทึกลงเครื่อง)'}
-            </p>
-          </button>
-        </section>
       </div>
     );
   }
@@ -453,6 +502,18 @@ export function SlowViews({
               <label htmlFor="goal-title" className="mb-1.5 block text-sm font-medium text-[var(--ink)]">
                 อยากลองทำอะไร
               </label>
+              <div className="mb-2.5 flex flex-wrap gap-2">
+                {QUICK_GOAL_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setGoalTitle(preset)}
+                    className="min-h-[34px] rounded-xl border border-[var(--line)] bg-[var(--canvas)] px-3 text-xs text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)] cursor-pointer"
+                  >
+                    + {preset}
+                  </button>
+                ))}
+              </div>
               <input
                 id="goal-title"
                 type="text"
@@ -546,7 +607,7 @@ export function SlowViews({
                       {g.note ? ` · ${g.note}` : ''}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <select
                       aria-label={`สถานะของ ${g.title}`}
                       value={g.status}
@@ -567,15 +628,44 @@ export function SlowViews({
                         </option>
                       ))}
                     </select>
+                    {g.status === 'postponed' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const tomorrow = addDays(g.plannedDate, 1);
+                          onUpdateWorkspace((prev) => ({
+                            ...prev,
+                            goals: prev.goals.map((item) =>
+                              item.id === g.id
+                                ? { ...item, plannedDate: tomorrow, status: 'planned', updatedAt: Date.now() }
+                                : item
+                            ),
+                          }));
+                          onNotify(`ย้ายไปวันที่ ${formatThaiDate(tomorrow, 'short')} แล้ว`);
+                        }}
+                        className="min-h-[38px] rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-xs font-medium text-[var(--accent-ink)] hover:opacity-90 cursor-pointer whitespace-nowrap"
+                      >
+                        ย้ายไปพรุ่งนี้
+                      </button>
+                    )}
                     <button
                       type="button"
                       aria-label={`ลบ ${g.title}`}
                       onClick={() => {
+                        const removed = g;
                         onUpdateWorkspace((prev) => ({
                           ...prev,
                           goals: prev.goals.filter((item) => item.id !== g.id),
                         }));
-                        onNotify('ลบรายการแล้ว');
+                        onNotify('ลบรายการแล้ว', 'default', {
+                          label: 'เลิกทำ',
+                          onUndo: () => {
+                            onUpdateWorkspace((prev) => ({
+                              ...prev,
+                              goals: [removed, ...prev.goals],
+                            }));
+                          },
+                        });
                       }}
                       className="flex h-9 w-9 items-center justify-center rounded-xl text-[var(--ink-subtle)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] cursor-pointer"
                     >
@@ -593,8 +683,13 @@ export function SlowViews({
 
   if (route === 'slow-pause') {
     const selectedActivity = REST_ACTIVITIES.find((a) => a.id === restActivity) ?? REST_ACTIVITIES[0];
+    const elapsedSec = Math.max(0, timer.durationSec - timer.remainingSec);
 
     const saveRestLog = () => {
+      if (!restFeeling) {
+        onNotify('กรุณาเลือกความรู้สึกหลังพักก่อนบันทึก', 'error');
+        return;
+      }
       onUpdateWorkspace((prev) => ({
         ...prev,
         restLogs: [
@@ -602,7 +697,7 @@ export function SlowViews({
             id: createId('rest'),
             dateKey: getTodayKey(),
             activity: restActivity,
-            durationSec: timer.durationSec,
+            durationSec: elapsedSec,
             feelingAfter: restFeeling,
             note: restNote.trim(),
             createdAt: Date.now(),
@@ -611,7 +706,12 @@ export function SlowViews({
         ],
       }));
       setRestNote('');
-      onNotify('บันทึกเวลาพักของวันนี้แล้ว');
+      setRestFeeling('');
+      onNotify(
+        elapsedSec > 0
+          ? `บันทึกเวลาพัก (${Math.floor(elapsedSec / 60)}:${String(elapsedSec % 60).padStart(2, '0')}) แล้ว`
+          : 'บันทึกความรู้สึกหลังพักแล้ว'
+      );
     };
 
     return (
@@ -654,7 +754,12 @@ export function SlowViews({
 
           <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6 shadow-[var(--shadow-card)] space-y-4">
             <h2 className="type-card-title">หลังพักรู้สึกอย่างไร</h2>
-            <p className="type-meta">บันทึกลงวันที่จริงของวันนี้ ({formatThaiDate(getTodayKey(), 'short')})</p>
+            <p className="type-meta">
+              บันทึกลงวันที่จริง ({formatThaiDate(getTodayKey(), 'short')}) · เวลาที่พักจริง{' '}
+              <span className="tabular-nums font-medium text-[var(--ink)]">
+                {Math.floor(elapsedSec / 60)}:{String(elapsedSec % 60).padStart(2, '0')}
+              </span>
+            </p>
 
             <div className="space-y-2">
               {REST_FEELINGS.map(([id, label]) => (
@@ -706,7 +811,7 @@ export function SlowViews({
 
     const saveJournal = () => {
       if (!hasJournalContent(journalDraft)) {
-        onNotify('เขียนสักช่อง หรือเลือกสิ่งที่ต้องการก่อนบันทึกนะครับ', 'error');
+        onNotify('เขียนสักช่อง หรือเลือกสิ่งที่ต้องการก่อนบันทึก', 'error');
         return;
       }
       onUpdateWorkspace((prev) => ({
@@ -722,7 +827,7 @@ export function SlowViews({
     const rememberPrompt = (key: 'tried' | 'needed' | 'thankSelf' | 'freeNote', label: string) => {
       const text = journalDraft[key].trim();
       if (!text) {
-        onNotify('เขียนข้อความในช่องนี้ก่อนกดเก็บไว้จำนะครับ', 'error');
+        onNotify('เขียนข้อความในช่องนี้ก่อนกดเก็บไว้จำ', 'error');
         return;
       }
       onUpdateWorkspace((prev) => ({
@@ -746,9 +851,11 @@ export function SlowViews({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="type-page-title">บันทึกถึงตัวเอง</h1>
-            <p className="type-muted mt-1">ไม่ต้องเขียนให้ครบทุกช่อง เอาเท่าที่อยากเล่าในวันนี้</p>
+            <p className="type-muted mt-1">
+              ไม่ต้องเขียนครบทุกช่อง · “เก็บบันทึกวันนี้” เก็บทั้งหน้า ส่วน “เก็บไว้จำ” หยิบประโยคสำคัญไว้ดูย้อนหลัง
+            </p>
           </div>
-          <ThaiDatePicker value={selectedDate} onChange={onChangeDate} />
+          <ThaiDatePicker value={selectedDate} onChange={handleJournalDateChange} />
         </div>
 
         <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6 shadow-[var(--shadow-card)] space-y-6">
@@ -839,12 +946,22 @@ export function SlowViews({
                 <button
                   type="button"
                   aria-label="ลบข้อความที่เก็บไว้จำ"
-                  onClick={() =>
+                  onClick={() => {
+                    const removed = item;
                     onUpdateWorkspace((prev) => ({
                       ...prev,
                       remembered: prev.remembered.filter((m) => m.id !== item.id),
-                    }))
-                  }
+                    }));
+                    onNotify('ลบประโยคที่เก็บไว้จำแล้ว', 'default', {
+                      label: 'เลิกทำ',
+                      onUndo: () => {
+                        onUpdateWorkspace((prev) => ({
+                          ...prev,
+                          remembered: [removed, ...prev.remembered],
+                        }));
+                      },
+                    });
+                  }}
                   className="text-xs text-[var(--ink-subtle)] hover:text-[var(--danger)] cursor-pointer"
                 >
                   ลบ
@@ -914,12 +1031,21 @@ export function SlowViews({
           {/* 7-day energy bar chart */}
           <div>
             <p className="mb-3 text-sm font-medium text-[var(--ink)]">ระดับพลัง 7 วันล่าสุด</p>
-            <div className="grid grid-cols-7 gap-2 items-end h-28 rounded-2xl bg-[var(--canvas)] p-3">
+            <div
+              role="img"
+              aria-label={`กราฟระดับพลัง 7 วันล่าสุด: ${last7
+                .map((d) => {
+                  const lvl = workspace.checkIns[d]?.level ?? 0;
+                  return `${formatThaiDate(d, 'dayMonth')} ${lvl > 0 ? `ระดับ ${lvl} จาก 5` : 'ไม่ได้บันทึก'}`;
+                })
+                .join(', ')}`}
+              className="grid grid-cols-7 gap-2 items-end h-28 rounded-2xl bg-[var(--canvas)] p-3"
+            >
               {last7.map((d) => {
                 const lvl = workspace.checkIns[d]?.level ?? 0;
                 const heightPct = lvl > 0 ? lvl * 20 : 6;
                 return (
-                  <div key={d} className="flex h-full flex-col items-center justify-end gap-1.5">
+                  <div key={d} className="flex h-full flex-col items-center justify-end gap-1.5" aria-hidden="true">
                     <div
                       className="w-full max-w-[32px] rounded-t-lg transition-all duration-300"
                       style={{
@@ -936,6 +1062,16 @@ export function SlowViews({
                 );
               })}
             </div>
+            <ul className="sr-only">
+              {last7.map((d) => {
+                const lvl = workspace.checkIns[d]?.level ?? 0;
+                return (
+                  <li key={d}>
+                    {formatThaiDate(d, 'short')}: {lvl > 0 ? `ระดับ ${lvl} จาก 5` : 'ยังไม่ได้บันทึก'}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </section>
 
@@ -1212,8 +1348,8 @@ export function SlowViews({
             className="flex flex-wrap gap-2.5"
             onSubmit={async (e) => {
               e.preventDefault();
-              if (newPass.length < 4) {
-                onNotify('กรุณาตั้งรหัสผ่านอย่างน้อย 4 ตัวอักษร', 'error');
+              if (newPass.length < 8) {
+                onNotify('กรุณาตั้งรหัสผ่านอย่างน้อย 8 ตัวอักษร', 'error');
                 return;
               }
               setVaultBusy(true);
@@ -1231,14 +1367,14 @@ export function SlowViews({
               onChange={(e) => setNewPass(e.target.value)}
               placeholder={
                 storageMode === 'encrypted'
-                  ? 'เปลี่ยนรหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)'
-                  : 'ตั้งรหัสผ่านสำหรับเข้ารหัส (อย่างน้อย 4 ตัวอักษร)'
+                  ? 'เปลี่ยนรหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)'
+                  : 'ตั้งรหัสผ่านสำหรับเข้ารหัส (อย่างน้อย 8 ตัวอักษร)'
               }
               className="min-w-[240px] flex-1 rounded-xl border border-[var(--line)] bg-[var(--canvas)] px-4 py-2.5 text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
             />
             <button
               type="submit"
-              disabled={vaultBusy || newPass.length < 4}
+              disabled={vaultBusy || newPass.length < 8}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-white disabled:opacity-50 cursor-pointer"
             >
               <Lock className="h-4 w-4" aria-hidden="true" />

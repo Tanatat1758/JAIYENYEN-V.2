@@ -21,4 +21,5 @@ test('rejects wrong passphrase and corrupted envelope', async () => {
 
   await assert.rejects(() => decryptWorkspace(envelope, 'wrong-pass'), /รหัสผ่านไม่ถูกต้อง/);
   await assert.rejects(() => decryptWorkspace({ broken: true }, 'right-pass'), /ไม่ถูกต้อง/);
+  await assert.rejects(() => encryptWorkspace(ws, 'short7!'), /8 ตัวอักษร/);
 });

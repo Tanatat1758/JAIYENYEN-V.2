@@ -270,7 +270,15 @@ export const REST_FEELINGS: readonly [string, string][] = [
   ['better', 'ผ่อนคลายขึ้นเล็กน้อย'],
   ['same', 'ใกล้เคียงเดิม'],
   ['more', 'ยังต้องการพักอีก'],
+  ['worse', 'รู้สึกหนักขึ้น'],
   ['other', 'อธิบายเป็นคำอื่น'],
+];
+
+export const QUICK_GOAL_PRESETS: readonly string[] = [
+  'ดื่มน้ำ 1 แก้ว',
+  'พักสายตาจากจอ 5 นาที',
+  'ยืดไหล่เบาๆ',
+  'ออกไปรับลมสักครู่',
 ];
 
 export interface ReflectionStepDef {
@@ -379,6 +387,8 @@ export const DEFAULT_PREFS: UserPrefs = {
   reduceMotion: false,
   ambientEffects: false,
   soundEnabled: false,
+  darkMode: false,
+  largeText: false,
 };
 
 export const INITIAL_REFLECT_DRAFT: ReflectDraft = {

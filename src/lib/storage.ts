@@ -17,6 +17,8 @@ export function loadPrefs(): UserPrefs {
       reduceMotion: Boolean(parsed.reduceMotion),
       ambientEffects: Boolean(parsed.ambientEffects),
       soundEnabled: Boolean(parsed.soundEnabled),
+      darkMode: Boolean(parsed.darkMode),
+      largeText: Boolean(parsed.largeText),
     };
   } catch {
     return DEFAULT_PREFS;

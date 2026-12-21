@@ -65,6 +65,10 @@ function createInitialHotSession(): HotSession {
   };
 }
 
+export function computeRemainingSeconds(endTimeMs: number, nowMs: number): number {
+  return Math.max(0, Math.ceil((endTimeMs - nowMs) / 1000));
+}
+
 function useCountdownTimer(initialSec: number, soundEnabled: boolean, onComplete: () => void) {
   const [timer, setTimer] = useState<TimerState>({
     durationSec: initialSec,
@@ -73,6 +77,7 @@ function useCountdownTimer(initialSec: number, soundEnabled: boolean, onComplete
     completedCount: 0,
   });
 
+  const endTimeRef = useRef<number | null>(null);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
   const soundRef = useRef(soundEnabled);
@@ -80,26 +85,35 @@ function useCountdownTimer(initialSec: number, soundEnabled: boolean, onComplete
 
   useEffect(() => {
     if (timer.status !== 'running') return;
-    const id = window.setInterval(() => {
-      setTimer((prev) => {
-        if (prev.status !== 'running') return prev;
-        if (prev.remainingSec <= 1) {
-          playGentleChime(soundRef.current);
-          window.setTimeout(() => onCompleteRef.current(), 0);
-          return {
-            ...prev,
-            remainingSec: 0,
-            status: 'done',
-            completedCount: prev.completedCount + 1,
-          };
-        }
-        return { ...prev, remainingSec: prev.remainingSec - 1 };
-      });
-    }, 1000);
+    if (endTimeRef.current === null) {
+      endTimeRef.current = Date.now() + timer.remainingSec * 1000;
+    }
+    const tick = () => {
+      const target = endTimeRef.current;
+      if (target === null) return;
+      const nextRemaining = computeRemainingSeconds(target, Date.now());
+      if (nextRemaining <= 0) {
+        endTimeRef.current = null;
+        playGentleChime(soundRef.current);
+        window.setTimeout(() => onCompleteRef.current(), 0);
+        setTimer((prev) => ({
+          ...prev,
+          remainingSec: 0,
+          status: 'done',
+          completedCount: prev.completedCount + 1,
+        }));
+      } else {
+        setTimer((prev) =>
+          prev.remainingSec === nextRemaining ? prev : { ...prev, remainingSec: nextRemaining }
+        );
+      }
+    };
+    const id = window.setInterval(tick, 250);
     return () => window.clearInterval(id);
   }, [timer.status]);
 
   const selectDuration = useCallback((sec: number) => {
+    endTimeRef.current = null;
     setTimer((prev) => ({
       ...prev,
       durationSec: sec,
@@ -110,15 +124,22 @@ function useCountdownTimer(initialSec: number, soundEnabled: boolean, onComplete
 
   const toggle = useCallback(() => {
     setTimer((prev) => {
-      if (prev.status === 'running') return { ...prev, status: 'paused' };
-      if (prev.status === 'done') {
-        return { ...prev, remainingSec: prev.durationSec, status: 'running' };
+      if (prev.status === 'running') {
+        const rem =
+          endTimeRef.current !== null
+            ? computeRemainingSeconds(endTimeRef.current, Date.now())
+            : prev.remainingSec;
+        endTimeRef.current = null;
+        return { ...prev, remainingSec: rem, status: 'paused' };
       }
-      return { ...prev, status: 'running' };
+      const nextRem = prev.status === 'done' ? prev.durationSec : prev.remainingSec;
+      endTimeRef.current = Date.now() + nextRem * 1000;
+      return { ...prev, remainingSec: nextRem, status: 'running' };
     });
   }, []);
 
   const reset = useCallback(() => {
+    endTimeRef.current = null;
     setTimer((prev) => ({
       ...prev,
       remainingSec: prev.durationSec,
@@ -164,13 +185,23 @@ export default function App() {
   const cloudDebounceRef = useRef<number | null>(null);
   const cloudSeqRef = useRef(0);
 
-  const notify = useCallback((message: string, tone: 'default' | 'error' = 'default') => {
-    const id = createId('toast');
-    setToasts((prev) => [...prev.slice(-2), { id, message, tone }]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3400);
-  }, []);
+  const notify = useCallback(
+    (
+      message: string,
+      tone: 'default' | 'error' = 'default',
+      undo?: { label: string; onUndo: () => void }
+    ) => {
+      const id = createId('toast');
+      setToasts((prev) => [
+        ...prev.slice(-2),
+        { id, message, tone, undoLabel: undo?.label, onUndo: undo?.onUndo },
+      ]);
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, undo ? 5200 : 3400);
+    },
+    []
+  );
 
   const askConfirm = useCallback((opts: ConfirmOptions) => {
     setConfirmState(opts);
@@ -200,12 +231,22 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  // Restore existing Supabase session quietly on load (never writes plaintext locally)
+  // Restore existing account session quietly on load (lazy-loads auth client only when needed)
   useEffect(() => {
     let active = true;
-    const sb = getSupabase();
-    sb.auth
-      .getSession()
+    const hasSavedAuthToken = (() => {
+      try {
+        return Object.keys(localStorage).some(
+          (k) => k.startsWith('sb-') && k.endsWith('-auth-token')
+        );
+      } catch {
+        return false;
+      }
+    })();
+    if (!hasSavedAuthToken) return;
+
+    getSupabase()
+      .then((sb) => sb.auth.getSession())
       .then(async ({ data }) => {
         if (!active || !data.session?.user) return;
         const user = data.session.user;
@@ -232,14 +273,39 @@ export default function App() {
     };
   }, []);
 
-  // Apply theme, reduced motion, and page title
+  // Warn before closing tab if user has unsaved text in Hot mode
+  useEffect(() => {
+    const hasHotText =
+      hotSession.ventText.trim().length > 0 ||
+      hotSession.draftRaw.trim().length > 0 ||
+      hotSession.draftReviewed.trim().length > 0 ||
+      hotSession.reflect.situation.trim().length > 0 ||
+      hotSession.reflect.thought.trim().length > 0 ||
+      hotSession.reflect.evidenceFor.trim().length > 0 ||
+      hotSession.reflect.evidenceAgainst.trim().length > 0 ||
+      hotSession.reflect.balancedThought.trim().length > 0 ||
+      hotSession.reflect.canControl.trim().length > 0 ||
+      hotSession.reflect.cannotControl.trim().length > 0 ||
+      hotSession.reflect.nextStep.trim().length > 0;
+    if (!hasHotText) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [hotSession]);
+
+  // Apply theme, dark mode, large text, reduced motion, and page title
   useEffect(() => {
     const mode = getRouteMode(route);
     document.documentElement.dataset.theme = mode;
+    document.documentElement.dataset.dark = String(prefs.darkMode);
+    document.documentElement.dataset.largeText = String(prefs.largeText);
     document.documentElement.dataset.reduce = String(prefs.reduceMotion);
     document.title =
       route === 'choose' ? 'ใจเย็นเย็น — พื้นที่เล็กๆ ให้ใจได้พัก' : `${ROUTE_TITLES[route]} — ใจเย็นเย็น`;
-  }, [route, prefs.reduceMotion]);
+  }, [route, prefs.darkMode, prefs.largeText, prefs.reduceMotion]);
 
   // Clear pending debounce timers on unmount
   useEffect(() => {
@@ -331,7 +397,7 @@ export default function App() {
   );
 
   const hotTimer = useCountdownTimer(60, prefs.soundEnabled, () =>
-    notify('ครบเวลาพักแล้ว ลองเช็กใจตัวเองเบาๆ ดูนะครับ')
+    notify('ครบเวลาพักแล้ว ลองเช็กใจตัวเองเบาๆ ดู')
   );
   const slowTimer = useCountdownTimer(180, prefs.soundEnabled, () =>
     notify('ครบเวลาพักแล้ว กลับมาทำต่อเมื่อพร้อมได้เลย')
@@ -547,6 +613,36 @@ export default function App() {
     notify('ล้างพื้นที่ใจร้อนร้อนเรียบร้อยแล้ว');
   };
 
+  const handleSendNextStepToSlow = useCallback(
+    (text: string) => {
+      const today = getTodayKey();
+      updateWorkspace((prev) => ({
+        ...prev,
+        goals: [
+          {
+            id: createId('goal'),
+            title: text,
+            plannedDate: today,
+            category: 'personal',
+            timeSlot: 'flexible',
+            status: 'planned',
+            note: '',
+            updatedAt: Date.now(),
+          },
+          ...prev.goals,
+        ],
+      }));
+      setSelectedDate(today);
+      navigate('slow-schedule');
+      notify(
+        storageMode === 'memory' && !authUser
+          ? 'เพิ่มก้าวถัดไปไว้ชั่วคราวแล้ว (หายเมื่อรีเฟรช)'
+          : 'เพิ่มก้าวถัดไปในโหมดใจค่อยค่อยแล้ว'
+      );
+    },
+    [updateWorkspace, navigate, notify, storageMode, authUser]
+  );
+
   const accountLabel = authUser ? getDisplayName(authUser) : undefined;
 
   return (
@@ -567,6 +663,7 @@ export default function App() {
           soundEnabled={prefs.soundEnabled}
           onNavigate={navigate}
           onUpdateSession={setHotSession}
+          onSendNextStepToSlow={handleSendNextStepToSlow}
           onTimerSelect={hotTimer.selectDuration}
           onTimerToggle={hotTimer.toggle}
           onTimerReset={hotTimer.reset}
@@ -620,7 +717,7 @@ export default function App() {
         />
       )}
 
-      {/* Polite accessible toast feedback */}
+      {/* Polite accessible toast feedback with optional Undo button */}
       <div
         aria-live="polite"
         aria-atomic="false"
@@ -629,13 +726,25 @@ export default function App() {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`rounded-2xl px-4 py-3 text-center text-sm font-medium shadow-lg ${
+            className={`pointer-events-auto flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-medium shadow-lg ${
               t.tone === 'error'
                 ? 'bg-[var(--danger)] text-white'
-                : 'bg-[var(--ink)] text-white'
+                : 'bg-[#1f2933] text-white'
             }`}
           >
-            {t.message}
+            <span className="flex-1 text-center">{t.message}</span>
+            {t.undoLabel && t.onUndo && (
+              <button
+                type="button"
+                onClick={() => {
+                  t.onUndo?.();
+                  setToasts((prev) => prev.filter((item) => item.id !== t.id));
+                }}
+                className="shrink-0 rounded-lg bg-white/18 px-3 py-1 text-xs font-semibold text-white hover:bg-white/28 cursor-pointer"
+              >
+                {t.undoLabel}
+              </button>
+            )}
           </div>
         ))}
       </div>

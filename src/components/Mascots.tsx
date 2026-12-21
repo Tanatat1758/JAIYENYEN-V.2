@@ -1,11 +1,3 @@
-import { useState } from 'react';
-
-interface MascotProps {
-  interactive?: boolean;
-  size?: 'sm' | 'md' | 'lg';
-  className?: string;
-}
-
 const SIZE_MAP = {
   sm: 'w-16 h-16',
   md: 'w-20 h-20',
@@ -86,60 +78,18 @@ function CloudArtwork() {
   );
 }
 
-export function FlameMascot({ interactive = false, size = 'md', className = '' }: MascotProps) {
-  const [nudged, setNudged] = useState(false);
-  const trigger = () => {
-    setNudged(true);
-    window.setTimeout(() => setNudged(false), 460);
-  };
-
-  if (!interactive) {
-    return (
-      <div className={`${SIZE_MAP[size]} animate-mascot-float ${className}`} aria-hidden="true">
-        <FlameArtwork />
-      </div>
-    );
-  }
-
+export function FlameMascot({ size = 'md', className = '' }: { size?: 'sm' | 'md' | 'lg'; className?: string }) {
   return (
-    <button
-      type="button"
-      onClick={trigger}
-      aria-label="ทักทายน้องไฟ"
-      className={`${SIZE_MAP[size]} rounded-full p-1 cursor-pointer transition-transform hover:scale-105 active:scale-95 ${
-        nudged ? 'animate-mascot-nudge-hot' : 'animate-mascot-float'
-      } ${className}`}
-    >
+    <div className={`${SIZE_MAP[size]} animate-mascot-float pointer-events-none ${className}`} aria-hidden="true">
       <FlameArtwork />
-    </button>
+    </div>
   );
 }
 
-export function CloudMascot({ interactive = false, size = 'md', className = '' }: MascotProps) {
-  const [nudged, setNudged] = useState(false);
-  const trigger = () => {
-    setNudged(true);
-    window.setTimeout(() => setNudged(false), 500);
-  };
-
-  if (!interactive) {
-    return (
-      <div className={`${SIZE_MAP[size]} animate-mascot-float ${className}`} aria-hidden="true">
-        <CloudArtwork />
-      </div>
-    );
-  }
-
+export function CloudMascot({ size = 'md', className = '' }: { size?: 'sm' | 'md' | 'lg'; className?: string }) {
   return (
-    <button
-      type="button"
-      onClick={trigger}
-      aria-label="ทักทายน้องเมฆ"
-      className={`${SIZE_MAP[size]} rounded-full p-1 cursor-pointer transition-transform hover:scale-105 active:scale-95 ${
-        nudged ? 'animate-mascot-nudge-slow' : 'animate-mascot-float'
-      } ${className}`}
-    >
+    <div className={`${SIZE_MAP[size]} animate-mascot-float pointer-events-none ${className}`} aria-hidden="true">
       <CloudArtwork />
-    </button>
+    </div>
   );
 }

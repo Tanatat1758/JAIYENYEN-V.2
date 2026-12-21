@@ -85,6 +85,20 @@ export function UtilityViews({
         {/* Display & sensory preferences */}
         <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] px-5 py-2 sm:px-6 shadow-[var(--shadow-card)] divide-y divide-[var(--line)]">
           <ToggleRow
+            id="pref-dark-mode"
+            title="โหมดมืด"
+            description="ลดความสว่างของหน้าจอ เหมาะสำหรับใช้งานตอนกลางคืนหรือเมื่อรู้สึกแสบตา"
+            checked={prefs.darkMode}
+            onChange={(next) => onTogglePref('darkMode', next)}
+          />
+          <ToggleRow
+            id="pref-large-text"
+            title="ตัวอักษรใหญ่ขึ้น"
+            description="ขยายขนาดตัวหนังสือทั้งเว็บไซต์เพื่อให้อ่านสบายตาขึ้น"
+            checked={prefs.largeText}
+            onChange={(next) => onTogglePref('largeText', next)}
+          />
+          <ToggleRow
             id="pref-reduce-motion"
             title="ลดการเคลื่อนไหว"
             description="ปิดอนิเมชันและลูกเล่นขยับตัวทั้งหมด เหมาะสำหรับผู้ที่ไวต่อแสงหรือการเคลื่อนไหว"
@@ -207,10 +221,10 @@ export function UtilityViews({
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <section className="flex flex-col justify-between rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-[var(--shadow-card)]">
             <div>
-              <p className="type-meta">พูดคุยเรื่องสุขภาพจิต</p>
+              <p className="type-meta">พูดคุยเรื่องสุขภาพจิต · ฟรี 24 ชั่วโมง</p>
               <h2 className="mt-2 text-xl font-semibold text-[var(--ink)]">สายด่วนสุขภาพจิต 1323</h2>
               <p className="type-muted mt-2">
-                สำหรับขอคำปรึกษาหรือระบายความรู้สึกกับนักจิตวิทยาในประเทศไทย
+                โทรฟรี ไม่คิดค่าบริการ และรับสายตลอด 24 ชั่วโมง สำหรับขอคำปรึกษาหรือระบายความรู้สึกกับนักจิตวิทยาในประเทศไทย
               </p>
             </div>
             <a
@@ -224,10 +238,10 @@ export function UtilityViews({
 
           <section className="flex flex-col justify-between rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-[var(--shadow-card)]">
             <div>
-              <p className="type-meta">เหตุฉุกเฉินทางการแพทย์</p>
+              <p className="type-meta">เหตุฉุกเฉินทางการแพทย์ · 24 ชั่วโมง</p>
               <h2 className="mt-2 text-xl font-semibold text-[var(--ink)]">การแพทย์ฉุกเฉิน 1669</h2>
               <p className="type-muted mt-2">
-                สำหรับเหตุฉุกเฉินหรือสถานการณ์ที่ต้องการความช่วยเหลือเร่งด่วนในประเทศไทย
+                สำหรับเหตุฉุกเฉินทางการแพทย์ รวมถึงกรณีที่มีความเสี่ยงจะทำร้ายตัวเองหรือผู้อื่น หรืออยู่ในสถานการณ์ที่ไม่ปลอดภัยเร่งด่วนในประเทศไทย
               </p>
             </div>
             <a
