@@ -18,8 +18,10 @@
   --accent-hover: #283a4a;
   --accent-soft: #e9eef3;
   --accent-ink: #23384a;
+  --accent-fg: #ffffff;
   --danger: #a83827;
   --danger-soft: #fceeea;
+  --danger-fg: #ffffff;
   --shadow-card: 0 1px 2px rgba(24, 32, 42, 0.04), 0 8px 24px rgba(24, 32, 42, 0.035);
 }
 
@@ -65,12 +67,14 @@
   --ink-subtle: #a4b0bc;
   --line: rgba(233, 237, 242, 0.12);
   --line-strong: rgba(233, 237, 242, 0.24);
-  --accent: #6c96bd;
-  --accent-hover: #81a8cc;
+  --accent: #7da6cc;
+  --accent-hover: #94b8da;
   --accent-soft: #253445;
-  --accent-ink: #a9cbe9;
-  --danger: #e47c6a;
+  --accent-ink: #b8d6f0;
+  --accent-fg: #0f1923;
+  --danger: #ea8675;
   --danger-soft: #3a2320;
+  --danger-fg: #24100d;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.2);
 }
 
@@ -83,10 +87,11 @@
   --ink-subtle: #bfa695;
   --line: rgba(243, 232, 224, 0.12);
   --line-strong: rgba(243, 232, 224, 0.24);
-  --accent: #d97b4c;
-  --accent-hover: #e48e62;
+  --accent: #e0885a;
+  --accent-hover: #eb9d73;
   --accent-soft: #38251c;
-  --accent-ink: #f3b290;
+  --accent-ink: #f6be9f;
+  --accent-fg: #23130b;
 }
 
 [data-dark="true"][data-theme="slow"] {
@@ -98,22 +103,28 @@
   --ink-subtle: #9db4c9;
   --line: rgba(231, 240, 248, 0.12);
   --line-strong: rgba(231, 240, 248, 0.24);
-  --accent: #5e9ad4;
-  --accent-hover: #74abe0;
+  --accent: #6ea8de;
+  --accent-hover: #86b9e8;
   --accent-soft: #1f3347;
-  --accent-ink: #9cc6ee;
+  --accent-ink: #b0d3f5;
+  --accent-fg: #0d1824;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     font-size: 16px;
+    color-scheme: light;
     background-color: var(--canvas);
     color: var(--ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
+  }
+
+  html[data-dark="true"] {
+    color-scheme: dark;
   }
 
   html[data-large-text="true"] {
@@ -180,7 +191,7 @@
   padding: 0.625rem 1rem;
   border-radius: 0.75rem;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-fg);
   font-size: 0.875rem;
   font-weight: 500;
 }

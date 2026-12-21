@@ -58,10 +58,10 @@ export function ConfirmDialog({ options, onResolve }: ConfirmDialogProps) {
             <button
               type="button"
               onClick={() => onResolve(true)}
-              className={`min-h-[42px] rounded-xl px-5 text-sm font-medium text-white transition-colors cursor-pointer ${
+              className={`min-h-[42px] rounded-xl px-5 text-sm font-medium transition-colors cursor-pointer ${
                 options.danger
-                  ? 'bg-[var(--danger)] hover:opacity-90'
-                  : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)]'
+                  ? 'bg-[var(--danger)] text-[var(--danger-fg)] hover:opacity-90'
+                  : 'bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]'
               }`}
             >
               {options.confirmLabel ?? 'ยืนยัน'}

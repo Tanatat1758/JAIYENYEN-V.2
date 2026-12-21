@@ -323,7 +323,7 @@ export function AuthDialog({
                     <button
                       type="submit"
                       disabled={busy || !unlockPass}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 text-xs font-medium text-white disabled:opacity-50 cursor-pointer"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] disabled:opacity-50 cursor-pointer"
                     >
                       <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
                       {busy ? 'กำลังปลดล็อก...' : 'ปลดล็อกข้อมูล'}
@@ -341,7 +341,7 @@ export function AuthDialog({
                         type="button"
                         disabled={busy}
                         onClick={handleResetVault}
-                        className="min-h-[40px] rounded-xl bg-[var(--danger)] px-3.5 text-xs font-medium text-white cursor-pointer"
+                        className="min-h-[40px] rounded-xl bg-[var(--danger)] px-3.5 text-xs font-medium text-[var(--danger-fg)] cursor-pointer"
                       >
                         ยืนยันล้างข้อมูลเก่าในบัญชี
                       </button>
@@ -384,7 +384,7 @@ export function AuthDialog({
                       type="button"
                       disabled={busy}
                       onClick={handleDeleteAccount}
-                      className="min-h-[36px] rounded-xl bg-[var(--danger)] px-3 text-xs font-medium text-white cursor-pointer"
+                      className="min-h-[36px] rounded-xl bg-[var(--danger)] px-3 text-xs font-medium text-[var(--danger-fg)] cursor-pointer"
                     >
                       {busy ? 'กำลังลบ...' : 'ยืนยันลบบัญชี'}
                     </button>
@@ -476,7 +476,7 @@ export function AuthDialog({
                 </div>
 
                 <p className="text-xs leading-relaxed text-[var(--ink-subtle)]">
-                  ข้อความใน <strong className="font-medium text-[var(--ink-muted)]">โหมดใจร้อนร้อน</strong> จะไม่ถูกเก็บขึ้นบัญชีเด็ดขาด ส่วนข้อมูล <strong className="font-medium text-[var(--ink-muted)]">โหมดใจค่อยค่อย</strong> จะถูกเข้ารหัสด้วยรหัสผ่านนี้ก่อนส่งเก็บ
+                  ข้อความใน <strong className="font-medium text-[var(--ink-muted)]">โหมดใจร้อนร้อน</strong> จะไม่ถูกเก็บขึ้นบัญชี (ยกเว้นก้าวถัดไปที่คุณเลือกส่งเข้าโหมดใจค่อยค่อยเอง) ส่วนข้อมูล <strong className="font-medium text-[var(--ink-muted)]">โหมดใจค่อยค่อย</strong> จะถูกเข้ารหัสด้วยรหัสผ่านนี้ก่อนส่งเก็บ
                   {hasLocalData && tab === 'register'
                     ? ' (ข้อมูลที่คุณทำค้างไว้ในรอบนี้จะถูกนำขึ้นบัญชีให้ทันทีหลังสมัคร)'
                     : ''}
@@ -485,7 +485,7 @@ export function AuthDialog({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full min-h-[44px] rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-55 cursor-pointer"
+                  className="w-full min-h-[44px] rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-55 cursor-pointer"
                 >
                   {busy
                     ? 'กำลังดำเนินการ...'

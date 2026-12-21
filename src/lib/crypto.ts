@@ -81,8 +81,8 @@ export async function encryptWorkspace(
   workspace: SlowWorkspace,
   passphrase: string
 ): Promise<EncryptedEnvelope> {
-  if (!passphrase || passphrase.length < 8) {
-    throw new Error('กรุณาตั้งรหัสผ่านอย่างน้อย 8 ตัวอักษร');
+  if (!passphrase || passphrase.length < 4) {
+    throw new Error('กรุณาตั้งรหัสผ่านอย่างน้อย 4 ตัวอักษร');
   }
   const subtle = getSubtle();
   const salt = globalThis.crypto.getRandomValues(new Uint8Array(SALT_BYTES));

@@ -41,7 +41,7 @@ export function TimerWidget({
               aria-pressed={active}
               className={`min-h-[40px] rounded-xl px-4 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 active
-                  ? 'bg-[var(--accent)] text-white'
+                  ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
                   : 'border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]'
               }`}
             >
@@ -108,7 +108,7 @@ export function TimerWidget({
         <button
           type="button"
           onClick={onToggle}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-6 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-6 text-sm font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
         >
           {timer.status === 'running' ? (
             <>

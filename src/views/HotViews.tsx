@@ -84,12 +84,13 @@ export function HotViews({
       setDraftCooldownSec(rem);
       if (rem <= 0) {
         setDraftCooldownEnd(null);
+        onUpdateSession((prev) => ({ ...prev, draftCooldownDone: true }));
       }
     };
     tick();
     const id = window.setInterval(tick, 250);
     return () => window.clearInterval(id);
-  }, [draftCooldownEnd]);
+  }, [draftCooldownEnd, onUpdateSession]);
 
   const moveToTrash = (source: TrashItem['source'], label: string, text: string) => {
     const trimmed = text.trim();
@@ -133,7 +134,7 @@ export function HotViews({
                 <button
                   type="button"
                   onClick={() => onNavigate('hot-pause')}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
                 >
                   <Play className="h-4 w-4" aria-hidden="true" />
                   พักหายใจ 1 นาที
@@ -287,7 +288,7 @@ export function HotViews({
                 <button
                   type="button"
                   onClick={() => onNavigate('hot-pause')}
-                  className="min-h-[38px] rounded-xl bg-[var(--accent)] px-4 text-xs font-medium text-white cursor-pointer whitespace-nowrap"
+                  className="min-h-[38px] rounded-xl bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] cursor-pointer whitespace-nowrap"
                 >
                   ไปพักหายใจต่อ
                 </button>
@@ -367,7 +368,7 @@ export function HotViews({
                 type="button"
                 onClick={handleTrash}
                 disabled={!session.ventText.trim()}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-45 cursor-pointer whitespace-nowrap"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-45 cursor-pointer whitespace-nowrap"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
                 วางลงถังพักข้อความ
@@ -494,7 +495,7 @@ export function HotViews({
                           aria-pressed={active}
                           className={`min-h-[42px] rounded-xl px-4 text-sm font-medium transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[var(--accent)] text-white'
+                              ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
                               : 'border border-[var(--line)] bg-[var(--canvas)] text-[var(--ink-muted)] hover:bg-[var(--surface-soft)]'
                           }`}
                         >
@@ -582,7 +583,7 @@ export function HotViews({
                 <button
                   type="button"
                   onClick={() => patchReflect({ step: r.step + 1 })}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
                 >
                   <span>{r.step === total - 1 ? 'ดูสรุป' : 'ขั้นถัดไป'}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -638,12 +639,17 @@ export function HotViews({
                     patchReflect({ ...INITIAL_REFLECT_DRAFT });
                     onNotify('วางสรุปไว้ในถังพักข้อความแล้ว');
                   }}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-45 cursor-pointer"
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-45 cursor-pointer"
                 >
                   <Check className="h-4 w-4" aria-hidden="true" />
                   วางลงถังพักแล้วเริ่มใหม่
                 </button>
               </div>
+              {r.nextStep.trim() && (
+                <p className="type-meta">
+                  หากกด “ส่งก้าวถัดไปเข้าโหมดใจค่อยค่อย” เฉพาะข้อความก้าวถัดไปจะถูกเก็บตามวิธีที่เลือกไว้ในโหมดนั้น (และซิงค์ขึ้นบัญชีหากเข้าสู่ระบบอยู่)
+                </p>
+              )}
             </div>
           )}
         </section>
@@ -710,7 +716,7 @@ export function HotViews({
               }
               copyText(session.draftReviewed, 'คัดลอกฉบับปรับแล้วเรียบร้อย');
             }}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-45 cursor-pointer"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-45 cursor-pointer"
           >
             <Copy className="h-4 w-4" aria-hidden="true" />
             {draftCooldownSec > 0
@@ -815,20 +821,39 @@ export function HotViews({
                 <span className="text-xs font-medium text-[var(--ink-subtle)]">
                   {item.label}
                 </span>
-                <div className="flex items-center gap-2">
-                  {item.source === 'vent' && (
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => copyText(item.text, 'คัดลอกข้อความจากถังพักแล้ว')}
+                    className="text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink)] hover:underline cursor-pointer"
+                  >
+                    คัดลอก
+                  </button>
+                  {(item.source === 'vent' || item.source === 'draft') && (
                     <button
                       type="button"
                       onClick={() => {
-                        onUpdateSession((prev) => ({
-                          ...prev,
-                          ventText: prev.ventText
-                            ? `${prev.ventText}\n\n${item.text}`
-                            : item.text,
-                          trash: prev.trash.filter((t) => t.id !== item.id),
-                        }));
-                        onNavigate('hot-vent');
-                        onNotify('ดึงกลับไปที่ห้องระบายแล้ว');
+                        if (item.source === 'vent') {
+                          onUpdateSession((prev) => ({
+                            ...prev,
+                            ventText: prev.ventText
+                              ? `${prev.ventText}\n\n${item.text}`
+                              : item.text,
+                            trash: prev.trash.filter((t) => t.id !== item.id),
+                          }));
+                          onNavigate('hot-vent');
+                          onNotify('ดึงกลับไปที่ห้องระบายแล้ว');
+                        } else {
+                          onUpdateSession((prev) => ({
+                            ...prev,
+                            draftRaw: prev.draftRaw
+                              ? `${prev.draftRaw}\n\n${item.text}`
+                              : item.text,
+                            trash: prev.trash.filter((t) => t.id !== item.id),
+                          }));
+                          onNavigate('hot-draft');
+                          onNotify('ดึงกลับไปที่ร่างไว้ก่อนแล้ว');
+                        }
                       }}
                       className="text-xs font-medium text-[var(--accent-ink)] hover:underline cursor-pointer"
                     >

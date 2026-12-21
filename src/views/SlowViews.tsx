@@ -373,7 +373,7 @@ export function SlowViews({
                     }));
                     flashEnergySaved();
                   }}
-                  className="min-h-[44px] shrink-0 rounded-xl bg-[var(--accent)] px-4 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
+                  className="min-h-[44px] shrink-0 rounded-xl bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
                 >
                   บันทึก
                 </button>
@@ -409,7 +409,7 @@ export function SlowViews({
                 <button
                   type="button"
                   onClick={() => onNavigate('slow-schedule')}
-                  className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer"
+                  className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   เลือกก้าวเล็กๆ
@@ -440,7 +440,7 @@ export function SlowViews({
                       aria-label={g.status === 'done' ? `เปลี่ยน ${g.title} เป็นตั้งใจไว้` : `ทำ ${g.title} แล้ว`}
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                         g.status === 'done'
-                          ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                          ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
                           : 'border-[var(--line-strong)] bg-[var(--surface)] text-transparent hover:text-[var(--ink-subtle)]'
                       }`}
                     >
@@ -577,7 +577,7 @@ export function SlowViews({
 
             <button
               type="submit"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               เพิ่มรายการ
@@ -796,7 +796,7 @@ export function SlowViews({
             <button
               type="button"
               onClick={saveRestLog}
-              className="w-full min-h-[44px] rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer"
+              className="w-full min-h-[44px] rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer"
             >
               บันทึกเวลาพัก
             </button>
@@ -895,7 +895,7 @@ export function SlowViews({
                         }
                         className={`min-h-[36px] rounded-xl px-3.5 text-xs font-medium transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[var(--accent)] text-white'
+                            ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
                             : 'border border-[var(--line)] bg-[var(--canvas)] text-[var(--ink-muted)] hover:bg-[var(--surface-soft)]'
                         }`}
                       >
@@ -924,7 +924,7 @@ export function SlowViews({
             <button
               type="button"
               onClick={saveJournal}
-              className="min-h-[44px] rounded-xl bg-[var(--accent)] px-6 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer"
+              className="min-h-[44px] rounded-xl bg-[var(--accent)] px-6 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer"
             >
               เก็บบันทึกวันนี้
             </button>
@@ -1093,7 +1093,7 @@ export function SlowViews({
                 onClick={() => setHistoryFilter(id)}
                 className={`min-h-[36px] rounded-xl px-3.5 text-xs font-medium transition-colors cursor-pointer ${
                   historyFilter === id
-                    ? 'bg-[var(--accent)] text-white'
+                    ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
                     : 'border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[var(--surface-soft)]'
                 }`}
               >
@@ -1129,6 +1129,11 @@ export function SlowViews({
                   </span>
                 </article>
               ))}
+              {filteredEvents.length > 50 && (
+                <p className="type-meta pt-2 text-center">
+                  แสดง 50 รายการล่าสุดจากทั้งหมด {filteredEvents.length} รายการ · ลองแคบช่วงวันที่เพื่อดูรายการเก่ากว่า
+                </p>
+              )}
             </div>
           )}
         </section>
@@ -1337,7 +1342,7 @@ export function SlowViews({
             <button
               type="submit"
               disabled={vaultBusy || !unlockPass}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-white disabled:opacity-50 cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] disabled:opacity-50 cursor-pointer"
             >
               <Unlock className="h-4 w-4" aria-hidden="true" />
               ปลดล็อกข้อมูล
@@ -1375,7 +1380,7 @@ export function SlowViews({
             <button
               type="submit"
               disabled={vaultBusy || newPass.length < 8}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-white disabled:opacity-50 cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] disabled:opacity-50 cursor-pointer"
             >
               <Lock className="h-4 w-4" aria-hidden="true" />
               {storageMode === 'encrypted' ? 'บันทึกรหัสผ่านใหม่' : 'เปิดโหมดเข้ารหัส'}
@@ -1426,7 +1431,7 @@ export function SlowViews({
             <button
               type="submit"
               disabled={vaultBusy || !importPass}
-              className="min-h-[40px] rounded-xl bg-[var(--accent)] px-4 text-xs font-medium text-white cursor-pointer"
+              className="min-h-[40px] rounded-xl bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] cursor-pointer"
             >
               กู้คืนข้อมูลจากไฟล์
             </button>

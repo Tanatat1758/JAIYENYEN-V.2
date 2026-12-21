@@ -87,7 +87,7 @@ export function ChooseView({ onNavigate }: ChooseViewProps) {
       </div>
 
       <p className="mt-8 text-center text-xs text-[var(--ink-subtle)]">
-        ใช้งานได้ทันที ไม่ต้องสมัครสมาชิก · โหมดใจร้อนร้อนไม่บันทึกข้อมูลไว้ที่ไหนเลย
+        ใช้งานได้ทันที ไม่ต้องสมัครสมาชิก · โหมดใจร้อนร้อนไม่บันทึกข้อมูล ยกเว้นก้าวถัดไปที่คุณเลือกส่งเข้าโหมดใจค่อยค่อยเอง
       </p>
     </section>
   );

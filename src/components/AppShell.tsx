@@ -142,7 +142,7 @@ export function AppShell({
               aria-current={route === 'help' ? 'page' : undefined}
               className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors cursor-pointer ${
                 route === 'help'
-                  ? 'bg-[var(--accent)] text-white'
+                  ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
                   : 'text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]'
               }`}
             >
@@ -156,7 +156,7 @@ export function AppShell({
               aria-current={route === 'settings' ? 'page' : undefined}
               className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors cursor-pointer ${
                 route === 'settings'
-                  ? 'bg-[var(--accent)] text-white'
+                  ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
                   : 'text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]'
               }`}
             >
@@ -191,7 +191,7 @@ export function AppShell({
                     aria-current={active ? 'page' : undefined}
                     className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                       active
-                        ? 'bg-[var(--accent)] text-white'
+                        ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
                         : 'border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[var(--surface-soft)]'
                     }`}
                   >
@@ -222,7 +222,7 @@ export function AppShell({
                         aria-current={active ? 'page' : undefined}
                         className={`flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
                           active
-                            ? 'bg-[var(--accent)] text-white'
+                            ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
                             : 'text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]'
                         }`}
                       >
@@ -253,7 +253,7 @@ export function AppShell({
       {/* Quiet minimal footer */}
       <footer className="relative z-10 border-t border-[var(--line)] py-6 no-print">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6 text-xs text-[var(--ink-subtle)]">
-          <span>ใจเย็นเย็น · พื้นที่เพื่อการศึกษา ไม่ใช่บริการทางการแพทย์</span>
+          <span>ใจเย็นเย็น · เครื่องมือดูแลใจในชีวิตประจำวัน ไม่ใช่บริการทางการแพทย์หรือการวินิจฉัย</span>
           <div className="flex flex-wrap items-center gap-5">
             <button
               type="button"

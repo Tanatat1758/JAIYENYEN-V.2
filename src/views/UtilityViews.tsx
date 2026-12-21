@@ -229,7 +229,7 @@ export function UtilityViews({
             </div>
             <a
               href="tel:1323"
-              className="mt-6 inline-flex min-h-[46px] w-fit items-center gap-2 rounded-xl bg-[var(--accent)] px-6 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
+              className="mt-6 inline-flex min-h-[46px] w-fit items-center gap-2 rounded-xl bg-[var(--accent)] px-6 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
             >
               <Phone className="h-4 w-4" aria-hidden="true" />
               โทร 1323
@@ -246,7 +246,7 @@ export function UtilityViews({
             </div>
             <a
               href="tel:1669"
-              className="mt-6 inline-flex min-h-[46px] w-fit items-center gap-2 rounded-xl bg-[var(--danger)] px-6 text-sm font-medium text-white hover:opacity-90"
+              className="mt-6 inline-flex min-h-[46px] w-fit items-center gap-2 rounded-xl bg-[var(--danger)] px-6 text-sm font-medium text-[var(--danger-fg)] hover:opacity-90"
             >
               <Phone className="h-4 w-4" aria-hidden="true" />
               โทร 1669
@@ -270,7 +270,7 @@ export function UtilityViews({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="type-page-title">เกี่ยวกับใจเย็นเย็น</h1>
-          <p className="type-muted mt-1">พื้นที่เพื่อการศึกษาและการดูแลใจในชีวิตประจำวัน</p>
+          <p className="type-muted mt-1">พื้นที่เล็กๆ สำหรับพักใจและดูแลตัวเองในชีวิตประจำวัน</p>
         </div>
         <button
           type="button"
@@ -286,7 +286,7 @@ export function UtilityViews({
         <div>
           <h2 className="type-card-title">กลับมาดูแลตัวเองจากสิ่งเล็กๆ</h2>
           <p className="type-muted mt-2">
-            เว็บไซต์นี้จัดทำขึ้นเพื่อการศึกษา สำหรับช่วยพักจากอารมณ์ที่เข้มข้น ทบทวนความคิดอย่างเป็นธรรม และวางก้าวเล็กๆ ของวันอย่างยืดหยุ่น ไม่ใช่เครื่องมือวินิจฉัย การรักษา หรือบริการทางการแพทย์
+            ใจเย็นเย็นเป็นเครื่องมือออนไลน์สำหรับช่วยพักจากอารมณ์ที่เข้มข้น ทบทวนความคิดอย่างเป็นธรรม และวางก้าวเล็กๆ ของวันอย่างยืดหยุ่น ไม่ใช่เครื่องมือวินิจฉัย การรักษา หรือบริการทางการแพทย์
           </p>
         </div>
 
@@ -294,7 +294,7 @@ export function UtilityViews({
           <div>
             <h3 className="text-sm font-semibold text-[var(--ink)]">โหมดใจร้อนร้อน</h3>
             <p className="type-meta mt-1.5">
-              ข้อความทั้งหมดอยู่ในหน่วยความจำของแท็บนี้เท่านั้น ไม่ถูกบันทึกลงเครื่องและไม่ส่งขึ้นบัญชี เมื่อรีเฟรชหรือปิดหน้าต่างข้อความจะหายไปทันที
+              ข้อความทั้งหมดอยู่ในหน่วยความจำของแท็บนี้เท่านั้น ไม่ถูกบันทึกลงเครื่องและไม่ส่งขึ้นบัญชี เมื่อรีเฟรชหรือปิดหน้าต่างข้อความจะหายไปทันที ยกเว้นก้าวถัดไปที่คุณเลือกส่งเข้าโหมดใจค่อยค่อยเอง
             </p>
           </div>
           <div>
@@ -304,6 +304,15 @@ export function UtilityViews({
             </p>
           </div>
         </div>
+      </section>
+
+      <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7 shadow-[var(--shadow-card)] space-y-3">
+        <h2 className="type-card-title">ประกาศความเป็นส่วนตัว (Privacy)</h2>
+        <ul className="space-y-2 text-sm leading-relaxed text-[var(--ink-muted)]">
+          <li>• <strong className="font-medium text-[var(--ink)]">ข้อมูลที่เก็บ:</strong> หากไม่สมัครสมาชิก ระบบจะไม่เก็บข้อมูลส่วนบุคคลใดๆ บนเซิร์ฟเวอร์ หากเลือกสร้างบัญชี จะเก็บเฉพาะอีเมล ชื่อผู้ใช้ (ถ้ากรอก) และข้อมูลโหมดใจค่อยค่อยที่เข้ารหัสด้วยรหัสผ่านของคุณแล้ว</li>
+          <li>• <strong className="font-medium text-[var(--ink)]">วัตถุประสงค์:</strong> ใช้เพื่อยืนยันตัวตนและซิงค์ข้อมูลโหมดใจค่อยค่อยข้ามอุปกรณ์ของคุณเท่านั้น ไม่มีการขายข้อมูล ไม่มีการยิงโฆษณา และไม่มีตัวติดตามพฤติกรรม</li>
+          <li>• <strong className="font-medium text-[var(--ink)]">สิทธิและอายุการใช้งานข้อมูล:</strong> คุณสามารถล้างข้อมูลในเครื่องหรือลบบัญชีพร้อมข้อมูลทั้งหมดบนฐานข้อมูลหลักได้ด้วยตนเองทุกเมื่อในหน้าต่างจัดการบัญชี</li>
+        </ul>
       </section>
     </div>
   );

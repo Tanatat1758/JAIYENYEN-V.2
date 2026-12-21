@@ -303,8 +303,23 @@ export default function App() {
     document.documentElement.dataset.dark = String(prefs.darkMode);
     document.documentElement.dataset.largeText = String(prefs.largeText);
     document.documentElement.dataset.reduce = String(prefs.reduceMotion);
-    document.title =
-      route === 'choose' ? 'ใจเย็นเย็น — พื้นที่เล็กๆ ให้ใจได้พัก' : `${ROUTE_TITLES[route]} — ใจเย็นเย็น`;
+    document.title = route === 'choose' ? 'ใจเย็นเย็น' : `${ROUTE_TITLES[route]} — ใจเย็นเย็น`;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      const bg =
+        prefs.darkMode
+          ? mode === 'hot'
+            ? '#1b1512'
+            : mode === 'slow'
+              ? '#121820'
+              : '#14191f'
+          : mode === 'hot'
+            ? '#fbf6f0'
+            : mode === 'slow'
+              ? '#f2f7fc'
+              : '#f7f6f2';
+      metaTheme.setAttribute('content', bg);
+    }
   }, [route, prefs.darkMode, prefs.largeText, prefs.reduceMotion]);
 
   // Clear pending debounce timers on unmount
@@ -728,7 +743,7 @@ export default function App() {
             key={t.id}
             className={`pointer-events-auto flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-medium shadow-lg ${
               t.tone === 'error'
-                ? 'bg-[var(--danger)] text-white'
+                ? 'bg-[var(--danger)] text-[var(--danger-fg)]'
                 : 'bg-[#1f2933] text-white'
             }`}
           >
