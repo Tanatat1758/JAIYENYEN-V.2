@@ -23,7 +23,7 @@ export async function getSupabase(): Promise<SupabaseClient> {
         auth: {
           persistSession: true,
           autoRefreshToken: true,
-          detectSessionInUrl: false,
+          detectSessionInUrl: true,
         },
       })
     );
@@ -56,49 +56,33 @@ export function validateAuthIdentifier(
   mode: 'login' | 'register'
 ): {
   ok: boolean;
-  kind: 'email' | 'username';
+  kind: 'email';
   identifier: string;
   email: string;
   error: string;
 } {
-  const id = rawIdentifier.trim();
-  if (mode === 'register') {
-    const email = id.toLowerCase();
-    if (!email) return { ok: false, kind: 'email', identifier: '', email: '', error: 'กรุณากรอกอีเมล' };
-    if (!EMAIL_RE.test(email)) {
-      return { ok: false, kind: 'email', identifier: email, email, error: 'รูปแบบอีเมลไม่ถูกต้อง' };
-    }
-    if (password.length < 8) {
-      return { ok: false, kind: 'email', identifier: email, email, error: 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร' };
-    }
-    return { ok: true, kind: 'email', identifier: email, email, error: '' };
+  const email = rawIdentifier.trim().toLowerCase();
+  if (!email) return { ok: false, kind: 'email', identifier: '', email: '', error: 'กรุณากรอกอีเมล' };
+  if (!EMAIL_RE.test(email)) {
+    return { ok: false, kind: 'email', identifier: email, email, error: 'รูปแบบอีเมลไม่ถูกต้อง' };
   }
+  if (mode === 'register' && password.length < 8) {
+    return { ok: false, kind: 'email', identifier: email, email, error: 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร' };
+  }
+  if (mode === 'login' && !password) {
+    return { ok: false, kind: 'email', identifier: email, email, error: 'กรุณากรอกรหัสผ่าน' };
+  }
+  return { ok: true, kind: 'email', identifier: email, email, error: '' };
+}
 
-  if (!id) {
-    return { ok: false, kind: 'email', identifier: '', email: '', error: 'กรุณากรอกอีเมลหรือชื่อผู้ใช้' };
-  }
-  if (!password) {
-    return { ok: false, kind: 'email', identifier: id, email: '', error: 'กรุณากรอกรหัสผ่าน' };
-  }
-
-  if (id.includes('@')) {
-    const email = id.toLowerCase();
-    if (!EMAIL_RE.test(email)) {
-      return { ok: false, kind: 'email', identifier: email, email, error: 'รูปแบบอีเมลไม่ถูกต้อง' };
-    }
-    return { ok: true, kind: 'email', identifier: email, email, error: '' };
-  }
-
-  if (/\s/.test(id) || id.length < 3 || id.length > 40) {
-    return {
-      ok: false,
-      kind: 'username',
-      identifier: id,
-      email: '',
-      error: 'ชื่อผู้ใช้ต้องยาว 3–40 ตัวอักษรและไม่มีช่องว่าง',
-    };
-  }
-  return { ok: true, kind: 'username', identifier: id, email: '', error: '' };
+export function isOAuthOnlyUser(user: User | null): boolean {
+  if (!user) return false;
+  const providers = Array.isArray(user.app_metadata?.providers)
+    ? (user.app_metadata.providers as string[])
+    : [];
+  if (providers.includes('email')) return false;
+  if (providers.includes('google')) return true;
+  return user.app_metadata?.provider === 'google';
 }
 
 export function getDisplayName(user: User | null): string {
@@ -108,7 +92,11 @@ export function getDisplayName(user: User | null): string {
       ? user.user_metadata.username
       : typeof user.user_metadata?.display_name === 'string'
         ? user.user_metadata.display_name
-        : '';
+        : typeof user.user_metadata?.full_name === 'string'
+          ? user.user_metadata.full_name
+          : typeof user.user_metadata?.name === 'string'
+            ? user.user_metadata.name
+            : '';
   if (metaName.trim()) return metaName.trim();
   if (user.email) return user.email.split('@')[0];
   return 'บัญชีของคุณ';
@@ -117,7 +105,10 @@ export function getDisplayName(user: User | null): string {
 export function friendlyAuthError(message: string): string {
   const m = message.toLowerCase();
   if (m.includes('invalid login credentials') || m.includes('invalid_credentials')) {
-    return 'อีเมล ชื่อผู้ใช้ หรือรหัสผ่านไม่ถูกต้อง';
+    return 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+  }
+  if (m.includes('provider is not enabled') || m.includes('unsupported provider')) {
+    return 'การเข้าสู่ระบบด้วย Google ยังไม่ได้เปิดใช้งานในระบบ กรุณาใช้อีเมลหรือให้ผู้ดูแลเปิดใช้งานผู้ให้บริการ Google';
   }
   if (m.includes('email not confirmed')) {
     return 'บัญชีนี้ยังรอการยืนยันอีเมล กรุณาตรวจสอบกล่องข้อความของคุณก่อนเข้าสู่ระบบ';
@@ -155,27 +146,21 @@ export function friendlySyncError(message: string, code = ''): string {
   return 'ซิงค์ข้อมูลไม่สำเร็จชั่วคราว กรุณาลองใหม่อีกครั้ง';
 }
 
-export async function resolveLoginEmail(
-  identifier: string,
-  kind: 'email' | 'username'
-): Promise<string | null> {
-  if (kind === 'email') return identifier.trim().toLowerCase();
+export async function signInWithGoogle(): Promise<void> {
   const sb = await getSupabase();
-  const { data, error } = await sb.rpc('resolve_login_email', {
-    p_username: normalizeUsername(identifier),
+  const redirectTo = window.location.href.split('#')[0];
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo,
+      queryParams: {
+        prompt: 'select_account',
+      },
+    },
   });
   if (error) {
-    const m = error.message.toLowerCase();
-    const c = (error.code || '').toUpperCase();
-    if (c === 'PGRST202' || c === '42883' || m.includes('could not find the function')) {
-      throw new Error('ระบบค้นหาชื่อผู้ใช้ยังไม่พร้อม กรุณาใช้อีเมลเข้าสู่ระบบแทน');
-    }
-    throw new Error('ไม่สามารถตรวจสอบชื่อผู้ใช้ได้ กรุณาใช้อีเมลเข้าสู่ระบบแทน');
+    throw new Error(friendlyAuthError(error.message));
   }
-  if (typeof data === 'string' && EMAIL_RE.test(data.trim())) {
-    return data.trim().toLowerCase();
-  }
-  return null;
 }
 
 export async function upsertUserProfile(

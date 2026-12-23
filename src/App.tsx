@@ -58,6 +58,8 @@ function createInitialHotSession(): HotSession {
     ventText: '',
     draftRaw: '',
     draftReviewed: '',
+    intensityBefore: null,
+    intensityAfter: null,
     reflect: { ...INITIAL_REFLECT_DRAFT },
     trash: [],
     popped: [],
@@ -231,9 +233,22 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  // Restore existing account session quietly on load (lazy-loads auth client only when needed)
+  // Restore existing account session or handle fresh Google OAuth redirect callback quietly
   useEffect(() => {
     let active = true;
+    const isOAuthCallback = (() => {
+      try {
+        const search = window.location.search;
+        const hash = window.location.hash;
+        return (
+          search.includes('code=') ||
+          hash.includes('access_token=') ||
+          hash.includes('refresh_token=')
+        );
+      } catch {
+        return false;
+      }
+    })();
     const hasSavedAuthToken = (() => {
       try {
         return Object.keys(localStorage).some(
@@ -243,7 +258,7 @@ export default function App() {
         return false;
       }
     })();
-    if (!hasSavedAuthToken) return;
+    if (!hasSavedAuthToken && !isOAuthCallback) return;
 
     getSupabase()
       .then((sb) => sb.auth.getSession())
@@ -258,6 +273,11 @@ export default function App() {
           if (remote.exists && remote.envelope) {
             setCloudEnvelope(remote.envelope);
           }
+          if (isOAuthCallback) {
+            setAuthOpen(true);
+            notify('เข้าสู่ระบบด้วย Google แล้ว กรุณาตั้งหรือกรอกรหัสผ่านเข้ารหัสข้อมูล');
+            window.history.replaceState({}, document.title, window.location.pathname + (window.location.hash.includes('access_token=') ? '#choose' : window.location.hash));
+          }
         } catch (err) {
           if (!active) return;
           setCloudState('error');
@@ -271,7 +291,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [notify]);
 
   // Warn before closing tab if user has unsaved text in Hot mode
   useEffect(() => {
@@ -481,9 +501,16 @@ export default function App() {
     if (!env) {
       const remote = await fetchCloudEnvelope(authUser.id);
       if (!remote.exists || !remote.envelope) {
+        clearLocalWorkspace();
         setCloudPassword(pass);
+        if (hasWorkspaceData(workspace)) {
+          const created = await encryptWorkspace(workspace, pass);
+          await saveCloudEnvelope(authUser.id, created);
+          setCloudEnvelope(created);
+        }
+        setCloudError('');
         setCloudState('synced');
-        notify('บัญชีนี้ยังไม่มีข้อมูลเดิม พร้อมเริ่มบันทึกได้เลย');
+        notify('ตั้งรหัสผ่านสำหรับเข้ารหัสและเปิดซิงค์เรียบร้อยแล้ว');
         return;
       }
       env = remote.envelope;
@@ -770,6 +797,7 @@ export default function App() {
         cloudState={cloudState}
         cloudError={cloudError}
         needsUnlock={Boolean(authUser && cloudState === 'locked')}
+        hasRemoteVault={Boolean(cloudEnvelope)}
         hasLocalData={hasWorkspaceData(workspace)}
         onClose={() => setAuthOpen(false)}
         onSignedIn={handleSignedIn}
@@ -777,6 +805,10 @@ export default function App() {
         onResetCloudVault={handleResetCloudVault}
         onSignedOut={handleSignedOut}
         onNotify={notify}
+        onOpenPrivacy={() => {
+          setAuthOpen(false);
+          navigate('about');
+        }}
       />
 
       <ConfirmDialog options={confirmState} onResolve={resolveConfirm} />

@@ -59,6 +59,135 @@ const HOT_TIMER_PRESETS = [
 
 const BUBBLE_VARIANTS = ['warm', 'peach', 'amber'] as const;
 
+const INTENSITY_LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+
+function IntensityCheckCard({
+  before,
+  after,
+  onChangeBefore,
+  onChangeAfter,
+  onReset,
+}: {
+  before: number | null;
+  after: number | null;
+  onChangeBefore: (val: number) => void;
+  onChangeAfter: (val: number) => void;
+  onReset: () => void;
+}) {
+  const diff = before !== null && after !== null ? after - before : null;
+
+  return (
+    <section
+      aria-label="วัดระดับความเข้มข้นของอารมณ์ก่อนและหลัง"
+      className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6 shadow-[var(--shadow-card)] space-y-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-semibold text-[var(--ink)]">
+            เช็กระดับอารมณ์ก่อน–หลัง (ไม่บังคับ)
+          </h2>
+          <p className="type-meta mt-0.5">
+            ใช้ดูจังหวะของใจตัวเองชั่วคราว ไม่บันทึกและไม่ส่งขึ้นบัญชี
+          </p>
+        </div>
+        {(before !== null || after !== null) && (
+          <button
+            type="button"
+            onClick={onReset}
+            className="text-xs font-medium text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:underline cursor-pointer"
+          >
+            ล้างค่า
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-[var(--ink)]">ก่อนเริ่ม</span>
+            <span className="tabular-nums text-[var(--ink-subtle)]">
+              {before !== null ? `${before} / 10` : 'ยังไม่เลือก'}
+            </span>
+          </div>
+          <div className="grid grid-cols-11 gap-1" role="group" aria-label="ระดับอารมณ์ก่อนเริ่ม">
+            {INTENSITY_LEVELS.map((n) => {
+              const active = before === n;
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => onChangeBefore(n)}
+                  aria-pressed={active}
+                  className={`min-h-[36px] rounded-lg text-xs font-medium tabular-nums transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
+                      : 'border border-[var(--line)] bg-[var(--canvas)] text-[var(--ink-muted)] hover:bg-[var(--surface-soft)]'
+                  }`}
+                >
+                  {n}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex justify-between text-[11px] text-[var(--ink-subtle)]">
+            <span>สงบมาก</span>
+            <span>เข้มข้นมาก</span>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-[var(--ink)]">หลังพัก</span>
+            <span className="tabular-nums text-[var(--ink-subtle)]">
+              {after !== null ? `${after} / 10` : 'ยังไม่เลือก'}
+            </span>
+          </div>
+          <div className="grid grid-cols-11 gap-1" role="group" aria-label="ระดับอารมณ์หลังพัก">
+            {INTENSITY_LEVELS.map((n) => {
+              const active = after === n;
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => onChangeAfter(n)}
+                  aria-pressed={active}
+                  className={`min-h-[36px] rounded-lg text-xs font-medium tabular-nums transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
+                      : 'border border-[var(--line)] bg-[var(--canvas)] text-[var(--ink-muted)] hover:bg-[var(--surface-soft)]'
+                  }`}
+                >
+                  {n}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex justify-between text-[11px] text-[var(--ink-subtle)]">
+            <span>สงบมาก</span>
+            <span>เข้มข้นมาก</span>
+          </div>
+        </div>
+      </div>
+
+      {diff !== null && (
+        <div
+          className={`rounded-2xl px-4 py-3 text-xs leading-relaxed tabular-nums ${
+            diff > 0
+              ? 'bg-[var(--danger-soft)] text-[var(--danger)]'
+              : 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+          }`}
+        >
+          {diff < 0
+            ? `เปลี่ยนจาก ${before} → ${after} (เบาลง ${Math.abs(diff)} ระดับ)`
+            : diff === 0
+              ? `เปลี่ยนจาก ${before} → ${after} (เท่าเดิม) ไม่จำเป็นต้องรีบหาย ลองพักต่ออีกสักครู่ได้`
+              : `เปลี่ยนจาก ${before} → ${after} (หนักขึ้น ${diff} ระดับ) หากไม่ไหว ลองหยุดพักหรือคุยกับคนที่ไว้ใจหรือสายด่วน 1323 ได้เลย`}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function HotViews({
   route,
   session,
@@ -390,6 +519,16 @@ export function HotViews({
             </button>
           </div>
         </section>
+
+        <IntensityCheckCard
+          before={session.intensityBefore}
+          after={session.intensityAfter}
+          onChangeBefore={(val) => onUpdateSession((prev) => ({ ...prev, intensityBefore: val }))}
+          onChangeAfter={(val) => onUpdateSession((prev) => ({ ...prev, intensityAfter: val }))}
+          onReset={() =>
+            onUpdateSession((prev) => ({ ...prev, intensityBefore: null, intensityAfter: null }))
+          }
+        />
       </div>
     );
   }
@@ -414,6 +553,16 @@ export function HotViews({
             caption="แค่สังเกตลมหายใจเข้าออกตามธรรมชาติ ไม่ต้องฝืนทำให้สงบทันที"
           />
         </section>
+
+        <IntensityCheckCard
+          before={session.intensityBefore}
+          after={session.intensityAfter}
+          onChangeBefore={(val) => onUpdateSession((prev) => ({ ...prev, intensityBefore: val }))}
+          onChangeAfter={(val) => onUpdateSession((prev) => ({ ...prev, intensityAfter: val }))}
+          onReset={() =>
+            onUpdateSession((prev) => ({ ...prev, intensityBefore: null, intensityAfter: null }))
+          }
+        />
       </div>
     );
   }

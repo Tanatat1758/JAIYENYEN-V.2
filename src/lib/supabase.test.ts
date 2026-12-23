@@ -10,7 +10,7 @@ test('validates usernames cleanly without spaces or @', () => {
   assert.equal(validateUsername('a@b.com').ok, false);
 });
 
-test('validates login and register identifiers with consistent Thai อีเมล spelling and 8-char register min', () => {
+test('validates email-only login and register identifiers with consistent Thai อีเมล spelling and 8-char register min', () => {
   assert.equal(validateAuthIdentifier('user@example.com', '12345678', 'register').ok, true);
   assert.equal(validateAuthIdentifier('user@example.com', '1234567', 'register').ok, false);
   const badEmail = validateAuthIdentifier('not-email', '12345678', 'register');
@@ -18,6 +18,8 @@ test('validates login and register identifiers with consistent Thai อีเม
   assert.equal(badEmail.error.includes('อีเมล์'), false);
   assert.equal(badEmail.error.includes('อีเมล'), true);
 
-  assert.equal(validateAuthIdentifier('myusername', 'secret', 'login').kind, 'username');
+  // Login is now strictly email-only (no unauthenticated resolve_login_email lookup)
+  assert.equal(validateAuthIdentifier('myusername', 'secret', 'login').ok, false);
   assert.equal(validateAuthIdentifier('me@example.com', '123456', 'login').ok, true);
+  assert.equal(validateAuthIdentifier('me@example.com', '', 'login').ok, false);
 });

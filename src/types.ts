@@ -115,6 +115,8 @@ export interface HotSession {
   draftRaw: string;
   draftReviewed: string;
   draftCooldownDone?: boolean;
+  intensityBefore: number | null;
+  intensityAfter: number | null;
   reflect: ReflectDraft;
   trash: TrashItem[];
   popped: number[];

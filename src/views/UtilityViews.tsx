@@ -161,7 +161,7 @@ export function UtilityViews({
               <div className="rounded-2xl bg-[var(--canvas)] p-3.5">
                 <p className="text-xs font-medium text-[var(--ink)]">โหมดใจร้อนร้อน</p>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
-                  อยู่ในหน่วยความจำชั่วคราวของแท็บนี้เท่านั้น ไม่บันทึกลงเครื่องและไม่ส่งขึ้นบัญชีแม้จะล็อกอินอยู่
+                  อยู่ในหน่วยความจำชั่วคราวของแท็บนี้เท่านั้น ไม่บันทึกลงเครื่องและไม่ส่งขึ้นบัญชีแม้จะล็อกอินอยู่ ยกเว้นก้าวถัดไปที่คุณเลือกส่งเข้าโหมดใจค่อยค่อยเอง
                 </p>
               </div>
               <div className="rounded-2xl bg-[var(--canvas)] p-3.5">
@@ -309,9 +309,12 @@ export function UtilityViews({
       <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7 shadow-[var(--shadow-card)] space-y-3">
         <h2 className="type-card-title">ประกาศความเป็นส่วนตัว (Privacy)</h2>
         <ul className="space-y-2 text-sm leading-relaxed text-[var(--ink-muted)]">
-          <li>• <strong className="font-medium text-[var(--ink)]">ข้อมูลที่เก็บ:</strong> หากไม่สมัครสมาชิก ระบบจะไม่เก็บข้อมูลส่วนบุคคลใดๆ บนเซิร์ฟเวอร์ หากเลือกสร้างบัญชี จะเก็บเฉพาะอีเมล ชื่อผู้ใช้ (ถ้ากรอก) และข้อมูลโหมดใจค่อยค่อยที่เข้ารหัสด้วยรหัสผ่านของคุณแล้ว</li>
+          <li>• <strong className="font-medium text-[var(--ink)]">ข้อมูลที่เก็บ:</strong> หากไม่สมัครสมาชิก ระบบจะไม่เก็บข้อมูลส่วนบุคคลใดๆ บนเซิร์ฟเวอร์ หากเลือกสร้างบัญชีหรือเข้าสู่ระบบด้วย Google จะเก็บเฉพาะอีเมล ชื่อที่แสดง (ถ้ามี) และข้อมูลโหมดใจค่อยค่อยที่เข้ารหัสด้วยรหัสผ่านของคุณเองแล้ว</li>
           <li>• <strong className="font-medium text-[var(--ink)]">วัตถุประสงค์:</strong> ใช้เพื่อยืนยันตัวตนและซิงค์ข้อมูลโหมดใจค่อยค่อยข้ามอุปกรณ์ของคุณเท่านั้น ไม่มีการขายข้อมูล ไม่มีการยิงโฆษณา และไม่มีตัวติดตามพฤติกรรม</li>
-          <li>• <strong className="font-medium text-[var(--ink)]">สิทธิและอายุการใช้งานข้อมูล:</strong> คุณสามารถล้างข้อมูลในเครื่องหรือลบบัญชีพร้อมข้อมูลทั้งหมดบนฐานข้อมูลหลักได้ด้วยตนเองทุกเมื่อในหน้าต่างจัดการบัญชี</li>
+          <li>• <strong className="font-medium text-[var(--ink)]">ฟอนต์และทรัพยากร:</strong> แบบอักษร Prompt ถูกฝังมาพร้อมกับเว็บไซต์โดยตรง ไม่มีการเรียกโหลดฟอนต์จากภายนอก</li>
+          <li>• <strong className="font-medium text-[var(--ink)]">ระยะเวลาเก็บข้อมูล:</strong> ข้อมูลในเครื่องจะอยู่จนกว่าคุณจะล้างข้อมูลเอง ส่วนข้อมูลบัญชีบนฐานข้อมูลหลักจะถูกเก็บไว้ตราบเท่าที่บัญชียังเปิดใช้งานอยู่ และลบออกทันทีเมื่อคุณกดลบบัญชีถาวร</li>
+          <li>• <strong className="font-medium text-[var(--ink)]">สิทธิของผู้ใช้งาน:</strong> คุณสามารถล้างข้อมูลในเครื่อง ล้างข้อมูลเก่าในบัญชี หรือลบบัญชีพร้อมข้อมูลทั้งหมดบนฐานข้อมูลหลักได้ด้วยตนเองทุกเมื่อในหน้าต่างจัดการบัญชี</li>
+          <li>• <strong className="font-medium text-[var(--ink)]">ช่องทางติดต่อผู้ดูแล:</strong> โทร <a href="tel:0635763226" className="underline underline-offset-2 text-[var(--ink)] hover:text-[var(--accent)]">063 576 3226</a> · Facebook: <a href="https://www.facebook.com/share/14zjm9qcEMM/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 font-medium text-[var(--ink)] hover:text-[var(--accent)]">Tanatat Jindaon</a></li>
         </ul>
       </section>
     </div>

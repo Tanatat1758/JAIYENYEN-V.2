@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowLeftRight, HelpCircle, Leaf, SlidersHorizontal } from 'lucide-react';
+import { HelpCircle, Leaf, SlidersHorizontal } from 'lucide-react';
 import { HOT_TOOLS, SLOW_TOOLS, getRouteMode } from '../lib/constants';
 import type { RouteId, UserPrefs } from '../types';
 import { ToolIcon } from './Icons';
@@ -92,24 +92,28 @@ export function AppShell({
             >
               เลือกโหมด
             </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('hot-home')}
-              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[var(--ink)] cursor-pointer ${
-                mode === 'hot' ? 'text-[var(--accent-ink)] underline underline-offset-8 decoration-[var(--accent)] decoration-2' : ''
-              }`}
-            >
-              ใจร้อนร้อน
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('slow-overview')}
-              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[var(--ink)] cursor-pointer ${
-                mode === 'slow' ? 'text-[var(--accent-ink)] underline underline-offset-8 decoration-[var(--accent)] decoration-2' : ''
-              }`}
-            >
-              ใจค่อยค่อย
-            </button>
+            {mode !== 'slow' && (
+              <button
+                type="button"
+                onClick={() => onNavigate('hot-home')}
+                className={`whitespace-nowrap shrink-0 transition-colors hover:text-[var(--ink)] cursor-pointer ${
+                  mode === 'hot' ? 'text-[var(--accent-ink)] underline underline-offset-8 decoration-[var(--accent)] decoration-2' : ''
+                }`}
+              >
+                ใจร้อนร้อน
+              </button>
+            )}
+            {mode !== 'hot' && (
+              <button
+                type="button"
+                onClick={() => onNavigate('slow-overview')}
+                className={`whitespace-nowrap shrink-0 transition-colors hover:text-[var(--ink)] cursor-pointer ${
+                  mode === 'slow' ? 'text-[var(--accent-ink)] underline underline-offset-8 decoration-[var(--accent)] decoration-2' : ''
+                }`}
+              >
+                ใจค่อยค่อย
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigate('about')}
@@ -123,17 +127,6 @@ export function AppShell({
 
           {/* Zone 3: Compact utility actions — Help (?) ALWAYS visible on mobile */}
           <div className="flex items-center gap-1.5 shrink-0">
-            {!isNeutral && (
-              <button
-                type="button"
-                onClick={() => onNavigate(mode === 'hot' ? 'slow-overview' : 'hot-home')}
-                aria-label={mode === 'hot' ? 'สลับไปโหมดใจค่อยค่อย' : 'สลับไปโหมดใจร้อนร้อน'}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-soft)] hover:text-[var(--ink)] whitespace-nowrap cursor-pointer md:hidden"
-              >
-                <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{mode === 'hot' ? 'ใจค่อยค่อย' : 'ใจร้อนร้อน'}</span>
-              </button>
-            )}
 
             <button
               type="button"
