@@ -8,6 +8,7 @@ import {
   getDisplayName,
   getSupabase,
   isOAuthOnlyUser,
+  resolveLoginEmail,
   signInWithGoogle,
   upsertUserProfile,
   validateAuthIdentifier,
@@ -91,8 +92,13 @@ export function AuthDialog({
     }
     setBusy(true);
     try {
+      const email = await resolveLoginEmail(check.identifier, check.kind);
+      if (!email) {
+        setErrorMsg('อีเมล ชื่อผู้ใช้ หรือรหัสผ่านไม่ถูกต้อง');
+        return;
+      }
       const sb = await getSupabase();
-      const { data, error } = await sb.auth.signInWithPassword({ email: check.email, password });
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error || !data.user) {
         setErrorMsg(friendlyAuthError(error?.message || ''));
         return;
@@ -536,15 +542,15 @@ export function AuthDialog({
                   <form onSubmit={tab === 'login' ? handleLogin : handleRegister} className="space-y-3.5">
                     <div>
                       <label htmlFor="auth-identifier" className="mb-1 block text-xs font-medium text-[var(--ink)]">
-                        อีเมล
+                        {tab === 'login' ? 'อีเมลหรือชื่อผู้ใช้' : 'อีเมล'}
                       </label>
                       <input
                         id="auth-identifier"
-                        type="email"
+                        type={tab === 'login' ? 'text' : 'email'}
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
-                        placeholder="you@example.com"
-                        autoComplete="email"
+                        placeholder={tab === 'login' ? 'you@example.com หรือชื่อผู้ใช้' : 'you@example.com'}
+                        autoComplete={tab === 'login' ? 'username' : 'email'}
                         className="w-full rounded-xl border border-[var(--line)] bg-[var(--canvas)] px-3.5 py-2.5 text-sm text-[var(--ink)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-none"
                       />
                     </div>
