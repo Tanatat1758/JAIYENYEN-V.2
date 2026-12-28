@@ -260,29 +260,52 @@ export default function App() {
     })();
     if (!hasSavedAuthToken && !isOAuthCallback) return;
 
-    getSupabase()
-      .then((sb) => sb.auth.getSession())
-      .then(async ({ data }) => {
-        if (!active || !data.session?.user) return;
-        const user = data.session.user;
-        setAuthUser(user);
-        setCloudState('locked');
-        try {
-          const remote = await fetchCloudEnvelope(user.id);
-          if (!active) return;
-          if (remote.exists && remote.envelope) {
-            setCloudEnvelope(remote.envelope);
-          }
-          if (isOAuthCallback) {
-            setAuthOpen(true);
-            notify('เข้าสู่ระบบด้วย Google แล้ว กรุณาตั้งหรือกรอกรหัสผ่านเข้ารหัสข้อมูล');
-            window.history.replaceState({}, document.title, window.location.pathname + (window.location.hash.includes('access_token=') ? '#choose' : window.location.hash));
-          }
-        } catch (err) {
-          if (!active) return;
-          setCloudState('error');
-          setCloudError(err instanceof Error ? err.message : 'เชื่อมต่อบัญชีไม่ได้ชั่วคราว');
+    let unsubscribe: (() => void) | undefined;
+    let handledUserId: string | null = null;
+
+    const handleRestoredUser = async (user: User, fromCallback: boolean) => {
+      if (!active || handledUserId === user.id) return;
+      handledUserId = user.id;
+      setAuthUser(user);
+      setCloudState('locked');
+      try {
+        const remote = await fetchCloudEnvelope(user.id);
+        if (!active) return;
+        if (remote.exists && remote.envelope) {
+          setCloudEnvelope(remote.envelope);
         }
+        if (fromCallback) {
+          setAuthOpen(true);
+          notify('เข้าสู่ระบบด้วย Google แล้ว กรุณาตั้งหรือกรอกรหัสผ่านเข้ารหัสข้อมูล');
+          const cleanHash =
+            window.location.hash.includes('access_token=') ||
+            window.location.hash.includes('refresh_token=')
+              ? '#choose'
+              : window.location.hash;
+          window.history.replaceState({}, document.title, window.location.pathname + cleanHash);
+        }
+      } catch (err) {
+        if (!active) return;
+        setCloudState('error');
+        setCloudError(err instanceof Error ? err.message : 'เชื่อมต่อบัญชีไม่ได้ชั่วคราว');
+      }
+    };
+
+    getSupabase()
+      .then((sb) => {
+        if (isOAuthCallback) {
+          const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
+            if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.user) {
+              void handleRestoredUser(session.user, true);
+            }
+          });
+          unsubscribe = () => sub.subscription.unsubscribe();
+        }
+        return sb.auth.getSession();
+      })
+      .then(({ data }) => {
+        if (!active || !data.session?.user) return;
+        void handleRestoredUser(data.session.user, isOAuthCallback);
       })
       .catch(() => {
         // Ignore offline errors quietly when not actively logging in
@@ -290,6 +313,7 @@ export default function App() {
 
     return () => {
       active = false;
+      unsubscribe?.();
     };
   }, [notify]);
 

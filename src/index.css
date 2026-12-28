@@ -407,22 +407,42 @@
 [data-dark="true"] .mode-card-slow .mode-card-desc { color: #b5c7d9; }
 [data-dark="true"] .mode-card-slow .mode-card-cta { color: #8bc0f0; }
 
-/* Modal dialog styling */
+/* Modal dialog styling — keeps rounded corners crisp while scrolling cleanly inside on short mobile viewports */
+html:has(dialog[open]),
+body:has(dialog[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 dialog.jyy-dialog {
   padding: 0;
   border: none;
   border-radius: 1.5rem;
   background: transparent;
-  max-width: min(440px, calc(100vw - 32px));
+  max-width: min(440px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
   width: 100%;
   margin: auto;
   color: var(--ink);
   overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.jyy-dialog-panel {
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
 dialog.jyy-dialog::backdrop {
   background: rgba(15, 20, 28, 0.45);
   backdrop-filter: blur(3px);
+  overscroll-behavior: none;
+  touch-action: none;
 }
 
 /* Hide scrollbars cleanly for horizontal mobile nav */

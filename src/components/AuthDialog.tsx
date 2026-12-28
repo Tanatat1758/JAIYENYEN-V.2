@@ -7,6 +7,7 @@ import {
   friendlyAuthError,
   getDisplayName,
   getSupabase,
+  isInEmbeddedFrame,
   isOAuthOnlyUser,
   resolveLoginEmail,
   signInWithGoogle,
@@ -65,6 +66,8 @@ export function AuthDialog({
   const [infoMsg, setInfoMsg] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmResetVault, setConfirmResetVault] = useState(false);
+  const [showIframeHint, setShowIframeHint] = useState(false);
+  const inIframe = typeof window !== 'undefined' ? isInEmbeddedFrame() : false;
 
   useEffect(() => {
     const dialog = ref.current;
@@ -75,10 +78,23 @@ export function AuthDialog({
       setResetMode(false);
       setConfirmDelete(false);
       setConfirmResetVault(false);
+      setShowIframeHint(false);
       dialog.showModal();
     } else if (!open && dialog.open) {
       dialog.close();
     }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
   }, [open]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -207,6 +223,10 @@ export function AuthDialog({
   const handleGoogleSignIn = async () => {
     setErrorMsg('');
     setInfoMsg('');
+    if (inIframe) {
+      setShowIframeHint(true);
+      return;
+    }
     setBusy(true);
     try {
       await signInWithGoogle();
@@ -303,7 +323,7 @@ export function AuthDialog({
       }}
     >
       {open && (
-        <div className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6">
+        <div className="jyy-dialog-panel rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 pb-6 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 id="auth-dialog-title" className="text-lg font-semibold text-[var(--ink)]">
@@ -669,6 +689,21 @@ export function AuthDialog({
                       </svg>
                       <span>ดำเนินการต่อด้วย Google</span>
                     </button>
+                    {showIframeHint && (
+                      <div className="rounded-xl border border-[var(--line-strong)] bg-[var(--accent-soft)] p-3 text-xs leading-relaxed text-[var(--accent-ink)] space-y-2">
+                        <p>
+                          Google ไม่อนุญาตให้เปิดหน้าล็อกอินในกรอบหน้าต่างตัวอย่างนี้ เพื่อหลีกเลี่ยงหน้า 403 กรุณาเปิดเว็บในแท็บใหม่แล้วกดเข้าสู่ระบบด้วย Google จากแท็บนั้น
+                        </p>
+                        <a
+                          href={typeof window !== 'undefined' ? window.location.href : '#'}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[38px] items-center justify-center rounded-lg bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                        >
+                          เปิดหน้าเว็บในแท็บใหม่
+                        </a>
+                      </div>
+                    )}
                     <p className="text-center text-[11px] leading-relaxed text-[var(--ink-subtle)]">
                       หากเข้าสู่ระบบด้วย Google ระบบจะให้ตั้งรหัสผ่านแยกสำหรับเข้ารหัสข้อมูลในขั้นถัดไป
                     </p>

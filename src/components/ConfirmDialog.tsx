@@ -26,6 +26,18 @@ export function ConfirmDialog({ options, onResolve }: ConfirmDialogProps) {
     }
   }, [options]);
 
+  useEffect(() => {
+    if (!options) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [options]);
+
   return (
     <dialog
       ref={ref}
@@ -42,7 +54,7 @@ export function ConfirmDialog({ options, onResolve }: ConfirmDialogProps) {
       aria-labelledby="jyy-confirm-title"
     >
       {options && (
-        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-xl">
+        <div className="jyy-dialog-panel rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6 shadow-xl">
           <h2 id="jyy-confirm-title" className="text-lg font-semibold text-[var(--ink)]">
             {options.title}
           </h2>

@@ -21,6 +21,7 @@ export async function getSupabase(): Promise<SupabaseClient> {
     cachedClientPromise = import('@supabase/supabase-js').then(({ createClient }) =>
       createClient(supabaseUrl, supabaseKey, {
         auth: {
+          flowType: 'pkce',
           persistSession: true,
           autoRefreshToken: true,
           detectSessionInUrl: true,
@@ -172,9 +173,17 @@ export function friendlySyncError(message: string, code = ''): string {
   return 'ซิงค์ข้อมูลไม่สำเร็จชั่วคราว กรุณาลองใหม่อีกครั้ง';
 }
 
+export function isInEmbeddedFrame(): boolean {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
 export async function signInWithGoogle(): Promise<void> {
   const sb = await getSupabase();
-  const redirectTo = window.location.href.split('#')[0];
+  const redirectTo = window.location.origin + window.location.pathname;
   const { error } = await sb.auth.signInWithOAuth({
     provider: 'google',
     options: {
