@@ -4,11 +4,13 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  ChevronDown,
   Copy,
   Phone,
   Play,
   RotateCcw,
   Trash2,
+  Wind,
 } from 'lucide-react';
 import { ToolIcon } from '../components/Icons';
 import { FlameMascot } from '../components/Mascots';
@@ -188,6 +190,171 @@ function IntensityCheckCard({
   );
 }
 
+const SHORT_REFLECT_INDICES = [0, 2, 6] as const;
+
+const GROUNDING_STEPS = [
+  { count: 5, label: 'สิ่งที่มองเห็นได้ตอนนี้', hint: 'ลองกวาดตามองรอบๆ เช่น สี แสง หรือของใกล้ตัว' },
+  { count: 4, label: 'สิ่งที่สัมผัสได้ทางกาย', hint: 'เช่น พื้นใต้เท้า เก้าอี้ เสื้อผ้า หรืออากาศรอบตัว' },
+  { count: 3, label: 'เสียงที่ได้ยินเบาๆ', hint: 'เช่น เสียงพัดลม นอกหน้าต่าง หรือเสียงลมหายใจ' },
+  { count: 2, label: 'กลิ่นที่พอสังเกตได้', hint: 'ถ้าไม่ชัดเจน แค่สูดอากาศธรรมดาเบาๆ ก็ได้' },
+  { count: 1, label: 'รสในปากหรือสิ่งหนึ่งที่ช่วยปลอบใจ', hint: 'เช่น น้ำเปล่าที่ดื่ม หรือประโยคสั้นๆ ให้ตัวเอง' },
+] as const;
+
+function BreathingGuidePanel() {
+  const [enabled, setEnabled] = useState(false);
+  const [elapsedMs, setElapsedMs] = useState(0);
+
+  useEffect(() => {
+    if (!enabled) {
+      setElapsedMs(0);
+      return;
+    }
+    const started = Date.now();
+    const id = window.setInterval(() => {
+      setElapsedMs((Date.now() - started) % 10_000);
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [enabled]);
+
+  const isInhale = elapsedMs < 4000;
+  const phaseSec = isInhale
+    ? Math.floor(elapsedMs / 1000) + 1
+    : Math.floor((elapsedMs - 4000) / 1000) + 1;
+
+  return (
+    <div className="mt-6 border-t border-[var(--line)] pt-5 flex flex-col items-center gap-4">
+      <button
+        type="button"
+        onClick={() => setEnabled((v) => !v)}
+        aria-pressed={enabled}
+        className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 text-xs font-medium transition-colors cursor-pointer ${
+          enabled
+            ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
+            : 'border border-[var(--line)] bg-[var(--canvas)] text-[var(--ink-muted)] hover:bg-[var(--surface-soft)]'
+        }`}
+      >
+        <Wind className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>
+          {enabled
+            ? 'ปิดตัวช่วยจังหวะหายใจ'
+            : 'เปิดวงกลมช่วยจังหวะหายใจ (เข้า 4 วิ / ออก 6 วิ)'}
+        </span>
+      </button>
+
+      {enabled && (
+        <div
+          className="flex flex-col items-center gap-3 py-2"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <div className="relative flex h-36 w-36 items-center justify-center">
+            <div
+              className={`h-24 w-24 rounded-full bg-[var(--accent-soft)] border border-[var(--accent)]/35 transition-transform ease-in-out ${
+                isInhale ? 'scale-125 duration-[4000ms]' : 'scale-75 duration-[6000ms]'
+              }`}
+              aria-hidden="true"
+            />
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+              <span className="text-sm font-semibold text-[var(--accent-ink)]">
+                {isInhale ? 'หายใจเข้า' : 'หายใจออก'}
+              </span>
+              <span className="mt-0.5 text-lg font-semibold tabular-nums text-[var(--ink)]">
+                {phaseSec} / {isInhale ? 4 : 6}
+              </span>
+            </div>
+          </div>
+          <p className="type-meta text-center">
+            ไม่ต้องฝืนตามเป๊ะ ถ้าหายใจตามจังหวะตัวเองสบายกว่าก็ปรับได้เลย
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GroundingCard() {
+  const [open, setOpen] = useState(false);
+  const [doneSteps, setDoneSteps] = useState<number[]>([]);
+
+  const toggleStep = (count: number) => {
+    setDoneSteps((prev) =>
+      prev.includes(count) ? prev.filter((c) => c !== count) : [...prev, count]
+    );
+  };
+
+  return (
+    <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-card)] overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 px-5 py-4 sm:px-6 text-left hover:bg-[var(--surface-soft)]/50 transition-colors cursor-pointer"
+      >
+        <div>
+          <h2 className="text-sm font-semibold text-[var(--ink)]">
+            ดึงสติด้วยประสาทสัมผัส (5-4-3-2-1)
+          </h2>
+          <p className="type-meta mt-0.5">
+            ตัวช่วยเสริมแบบไม่บังคับ สำหรับตอนใจเต้นแรงหรือคิดวน
+          </p>
+        </div>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-[var(--ink-subtle)] transition-transform ${
+            open ? 'rotate-180' : ''
+          }`}
+          aria-hidden="true"
+        />
+      </button>
+
+      {open && (
+        <div className="border-t border-[var(--line)] px-5 py-4 sm:px-6 space-y-2.5">
+          {GROUNDING_STEPS.map((step) => {
+            const checked = doneSteps.includes(step.count);
+            return (
+              <button
+                key={step.count}
+                type="button"
+                onClick={() => toggleStep(step.count)}
+                aria-pressed={checked}
+                className={`flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors cursor-pointer ${
+                  checked
+                    ? 'border-[var(--accent)]/40 bg-[var(--accent-soft)]/60'
+                    : 'border-[var(--line)] bg-[var(--canvas)] hover:bg-[var(--surface-soft)]'
+                }`}
+              >
+                <span
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold tabular-nums ${
+                    checked
+                      ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
+                      : 'bg-[var(--surface)] text-[var(--accent-ink)] border border-[var(--line)]'
+                  }`}
+                >
+                  {checked ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : step.count}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-[var(--ink)]">{step.label}</p>
+                  <p className="type-meta mt-0.5">{step.hint}</p>
+                </div>
+              </button>
+            );
+          })}
+          {doneSteps.length > 0 && (
+            <div className="pt-1 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setDoneSteps([])}
+                className="text-xs font-medium text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:underline cursor-pointer"
+              >
+                เริ่มใหม่
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function HotViews({
   route,
   session,
@@ -205,6 +372,7 @@ export function HotViews({
   const [popEffects, setPopEffects] = useState<PopFeedback[]>([]);
   const [draftCooldownEnd, setDraftCooldownEnd] = useState<number | null>(null);
   const [draftCooldownSec, setDraftCooldownSec] = useState(0);
+  const [reflectShortMode, setReflectShortMode] = useState(false);
 
   useEffect(() => {
     if (!draftCooldownEnd) return;
@@ -244,7 +412,35 @@ export function HotViews({
   };
 
   if (route === 'hot-home') {
-    const hubTools = HOT_TOOLS.filter((t) => t.id !== 'hot-home');
+    const immediateTools = HOT_TOOLS.filter((t) =>
+      t.id === 'hot-pop' || t.id === 'hot-vent' || t.id === 'hot-pause'
+    );
+    const calmerTools = HOT_TOOLS.filter((t) =>
+      t.id === 'hot-reflect' || t.id === 'hot-draft'
+    );
+    const renderToolCard = (tool: (typeof HOT_TOOLS)[number]) => (
+      <button
+        key={tool.id}
+        type="button"
+        onClick={() => onNavigate(tool.id)}
+        className="group flex flex-col justify-between rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--line-strong)] hover:shadow-[var(--shadow-card)] cursor-pointer"
+      >
+        <div>
+          <div className="flex items-start justify-between">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
+              <ToolIcon name={tool.icon} />
+            </span>
+            <ArrowUpRight
+              className="h-4 w-4 text-[var(--ink-subtle)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              aria-hidden="true"
+            />
+          </div>
+          <h3 className="type-card-title mt-4">{tool.label}</h3>
+          <p className="type-muted mt-1.5 text-[0.82rem]">{tool.description}</p>
+        </div>
+      </button>
+    );
+
     return (
       <div className="animate-page-in space-y-6">
         <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-8 shadow-[var(--shadow-card)]">
@@ -259,7 +455,7 @@ export function HotViews({
               <p className="type-muted mt-3">
                 ไม่ต้องดับทุกความรู้สึกทันที แค่เว้นพื้นที่เล็กๆ ให้ตัวเองได้หยุดและหายใจ
               </p>
-              <div className="mt-5">
+              <div className="mt-5 flex flex-wrap gap-2.5">
                 <button
                   type="button"
                   onClick={() => onNavigate('hot-pause')}
@@ -267,6 +463,13 @@ export function HotViews({
                 >
                   <Play className="h-4 w-4" aria-hidden="true" />
                   พักหายใจ 1 นาที
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('hot-vent')}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--surface-soft)] cursor-pointer whitespace-nowrap"
+                >
+                  ไปห้องระบายเลย
                 </button>
               </div>
             </div>
@@ -276,32 +479,38 @@ export function HotViews({
           </div>
         </section>
 
-        <section aria-label="เครื่องมือในโหมดใจร้อนร้อน">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {hubTools.map((tool) => (
-              <button
-                key={tool.id}
-                type="button"
-                onClick={() => onNavigate(tool.id)}
-                className="group flex flex-col justify-between rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--line-strong)] hover:shadow-[var(--shadow-card)] cursor-pointer"
-              >
-                <div>
-                  <div className="flex items-start justify-between">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
-                      <ToolIcon name={tool.icon} />
-                    </span>
-                    <ArrowUpRight
-                      className="h-4 w-4 text-[var(--ink-subtle)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <h2 className="type-card-title mt-4">{tool.label}</h2>
-                  <p className="type-muted mt-1.5 text-[0.82rem]">{tool.description}</p>
-                </div>
-              </button>
-            ))}
+        <section aria-label="ตอนนี้ยังร้อนมาก" className="space-y-3">
+          <div>
+            <h2 className="text-sm font-semibold text-[var(--ink)]">ตอนนี้ยังร้อนมาก</h2>
+            <p className="type-meta mt-0.5">เน้นระบายแรงตึงและหยุดพักทันที ไม่ต้องคิดเยอะ</p>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {immediateTools.map(renderToolCard)}
           </div>
         </section>
+
+        <section aria-label="เมื่อใจเริ่มนิ่งขึ้น" className="space-y-3">
+          <div>
+            <h2 className="text-sm font-semibold text-[var(--ink)]">เมื่อใจเริ่มนิ่งขึ้น</h2>
+            <p className="type-meta mt-0.5">ค่อยกลับมาทบทวนเหตุการณ์หรือเรียบเรียงคำพูดก่อนส่งจริง</p>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {calmerTools.map(renderToolCard)}
+          </div>
+        </section>
+
+        <div className="flex justify-end pt-1">
+          <button
+            type="button"
+            onClick={() => onNavigate('hot-trash')}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:underline cursor-pointer"
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              เปิดถังพักข้อความ{session.trash.length > 0 ? ` (${session.trash.length} รายการ)` : ''}
+            </span>
+          </button>
+        </div>
       </div>
     );
   }
@@ -510,13 +719,22 @@ export function HotViews({
               <Phone className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
               <span>ต้องการคนรับฟัง? สายด่วนสุขภาพจิต 1323 (ฟรี ตลอด 24 ชั่วโมง)</span>
             </p>
-            <button
-              type="button"
-              onClick={() => onNavigate('help')}
-              className="text-xs font-medium text-[var(--accent-ink)] hover:underline cursor-pointer whitespace-nowrap"
-            >
-              ดูช่องทางช่วยเหลือ
-            </button>
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => onNavigate('hot-trash')}
+                className="text-xs font-medium text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:underline cursor-pointer whitespace-nowrap"
+              >
+                ถังพักข้อความ{session.trash.length > 0 ? ` (${session.trash.length})` : ''}
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('help')}
+                className="text-xs font-medium text-[var(--accent-ink)] hover:underline cursor-pointer whitespace-nowrap"
+              >
+                ดูช่องทางช่วยเหลือ
+              </button>
+            </div>
           </div>
         </section>
 
@@ -552,7 +770,10 @@ export function HotViews({
             onReset={onTimerReset}
             caption="แค่สังเกตลมหายใจเข้าออกตามธรรมชาติ ไม่ต้องฝืนทำให้สงบทันที"
           />
+          <BreathingGuidePanel />
         </section>
+
+        <GroundingCard />
 
         <IntensityCheckCard
           before={session.intensityBefore}
@@ -569,15 +790,29 @@ export function HotViews({
 
   if (route === 'hot-reflect') {
     const r = session.reflect;
-    const total = REFLECTION_STEPS.length;
-    const current = REFLECTION_STEPS[Math.min(r.step, total - 1)];
-    const isSummary = r.step >= total;
+    const activeIndices: readonly number[] = reflectShortMode
+      ? SHORT_REFLECT_INDICES
+      : REFLECTION_STEPS.map((_, idx) => idx);
+    const currentPos = activeIndices.indexOf(r.step);
+    const isSummary = r.step >= REFLECTION_STEPS.length;
+    const safePos = currentPos >= 0 ? currentPos : 0;
+    const activeStepIdx = activeIndices[safePos];
+    const total = activeIndices.length;
+    const current = REFLECTION_STEPS[activeStepIdx];
 
     const patchReflect = (patch: Partial<ReflectDraft>) => {
       onUpdateSession((prev) => ({
         ...prev,
         reflect: { ...prev.reflect, ...patch },
       }));
+    };
+
+    const toggleReflectMode = (short: boolean) => {
+      setReflectShortMode(short);
+      if (short && !isSummary && !(SHORT_REFLECT_INDICES as readonly number[]).includes(r.step)) {
+        const nextShort = SHORT_REFLECT_INDICES.find((i) => i >= r.step) ?? SHORT_REFLECT_INDICES[0];
+        patchReflect({ step: nextShort });
+      }
     };
 
     const toggleEmotion = (emo: string) => {
@@ -604,22 +839,52 @@ export function HotViews({
 
     return (
       <div className="animate-page-in space-y-5">
-        <div>
-          <h1 className="type-page-title">เข้าใจตัวเอง</h1>
-          <p className="type-muted mt-1">ค่อยๆ สำรวจทีละขั้น ข้ามข้อที่ยังไม่พร้อมตอบได้เลย</p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="type-page-title">เข้าใจตัวเอง</h1>
+            <p className="type-muted mt-1">
+              เหมาะใช้ตอนใจเริ่มเย็นลงแล้ว ค่อยๆ สำรวจทีละขั้นหรือข้ามข้อที่ยังไม่พร้อมได้เลย
+            </p>
+          </div>
+          <div className="inline-flex rounded-xl bg-[var(--surface-soft)] p-1 border border-[var(--line)]">
+            <button
+              type="button"
+              onClick={() => toggleReflectMode(true)}
+              aria-pressed={reflectShortMode}
+              className={`min-h-[34px] rounded-lg px-3 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                reflectShortMode
+                  ? 'bg-[var(--surface)] text-[var(--ink)] shadow-sm'
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              แบบสั้น (3 ขั้น)
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleReflectMode(false)}
+              aria-pressed={!reflectShortMode}
+              className={`min-h-[34px] rounded-lg px-3 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                !reflectShortMode
+                  ? 'bg-[var(--surface)] text-[var(--ink)] shadow-sm'
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              แบบเต็ม (7 ขั้น)
+            </button>
+          </div>
         </div>
 
         <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-7 shadow-[var(--shadow-card)]">
           {/* Quiet progress indicator */}
           <div className="mb-6">
             <div className="mb-2 flex items-center justify-between text-xs text-[var(--ink-subtle)] tabular-nums">
-              <span>{isSummary ? 'สรุปมุมมองของคุณ' : `ขั้นที่ ${r.step + 1} จาก ${total} · ${current.title}`}</span>
-              <span>{isSummary ? 'เสร็จแล้ว' : `${Math.round(((r.step + 1) / total) * 100)}%`}</span>
+              <span>{isSummary ? 'สรุปมุมมองของคุณ' : `ขั้นที่ ${safePos + 1} จาก ${total} · ${current.title}`}</span>
+              <span>{isSummary ? 'เสร็จแล้ว' : `${Math.round(((safePos + 1) / total) * 100)}%`}</span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-soft)]">
               <div
                 className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
-                style={{ width: `${isSummary ? 100 : ((r.step + 1) / total) * 100}%` }}
+                style={{ width: `${isSummary ? 100 : ((safePos + 1) / total) * 100}%` }}
               />
             </div>
           </div>
@@ -631,7 +896,7 @@ export function HotViews({
                 <p className="type-muted mt-1">{current.hint}</p>
               </div>
 
-              {r.step === 2 ? (
+              {activeStepIdx === 2 ? (
                 <div className="space-y-5">
                   <div className="flex flex-wrap gap-2">
                     {EMOTION_OPTIONS.map((emo) => {
@@ -683,15 +948,15 @@ export function HotViews({
                     <input
                       id="reflect-intensity"
                       type="range"
-                      min={1}
+                      min={0}
                       max={10}
                       value={r.intensity}
                       onChange={(e) => patchReflect({ intensity: Number(e.target.value) })}
                       className="w-full accent-[var(--accent)]"
                     />
                     <div className="mt-1 flex justify-between text-xs text-[var(--ink-subtle)]">
-                      <span>เบาๆ</span>
-                      <span>ค่อนข้างหนัก</span>
+                      <span>สงบมาก (0)</span>
+                      <span>เข้มข้นมาก (10)</span>
                     </div>
                   </div>
                 </div>
@@ -721,8 +986,8 @@ export function HotViews({
               <div className="flex items-center justify-between gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => patchReflect({ step: Math.max(0, r.step - 1) })}
-                  disabled={r.step === 0}
+                  onClick={() => patchReflect({ step: activeIndices[Math.max(0, safePos - 1)] })}
+                  disabled={safePos === 0}
                   className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] disabled:opacity-40 cursor-pointer"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -731,10 +996,17 @@ export function HotViews({
 
                 <button
                   type="button"
-                  onClick={() => patchReflect({ step: r.step + 1 })}
+                  onClick={() =>
+                    patchReflect({
+                      step:
+                        safePos >= total - 1
+                          ? REFLECTION_STEPS.length
+                          : activeIndices[safePos + 1],
+                    })
+                  }
                   className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
                 >
-                  <span>{r.step === total - 1 ? 'ดูสรุป' : 'ขั้นถัดไป'}</span>
+                  <span>{safePos === total - 1 ? 'ดูสรุป' : 'ขั้นถัดไป'}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
@@ -913,6 +1185,14 @@ export function HotViews({
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
             วางลงถังพักข้อความ
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('hot-trash')}
+            className="min-h-[42px] px-2 text-xs font-medium text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:underline cursor-pointer whitespace-nowrap"
+          >
+            เปิดถังพักข้อความ{session.trash.length > 0 ? ` (${session.trash.length})` : ''}
           </button>
         </div>
       </div>

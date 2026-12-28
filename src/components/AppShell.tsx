@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { HelpCircle, Leaf, SlidersHorizontal } from 'lucide-react';
-import { HOT_TOOLS, SLOW_TOOLS, getRouteMode } from '../lib/constants';
+import { HOT_NAV_TOOLS, SLOW_NAV_TOOLS, getRouteMode } from '../lib/constants';
 import type { RouteId, UserPrefs } from '../types';
 import { ToolIcon } from './Icons';
 
@@ -23,7 +23,7 @@ export function AppShell({
 }: AppShellProps) {
   const mode = getRouteMode(route);
   const isNeutral = mode === 'neutral';
-  const tools = mode === 'hot' ? HOT_TOOLS : mode === 'slow' ? SLOW_TOOLS : [];
+  const tools = mode === 'hot' ? HOT_NAV_TOOLS : mode === 'slow' ? SLOW_NAV_TOOLS : [];
 
   return (
     <div className="relative min-h-screen flex flex-col">
@@ -231,8 +231,25 @@ export function AppShell({
                 <p className="px-3 text-xs leading-relaxed text-[var(--ink-subtle)]">
                   {mode === 'hot'
                     ? 'ข้อความในโหมดนี้เก็บไว้เฉพาะรอบนี้ รีเฟรชเมื่อไรจะหายไปทันที'
-                    : 'เลือกวิธีเก็บข้อมูลแบบไม่บันทึก หรือเข้ารหัสในเครื่องได้ที่หน้าดูแลข้อมูล'}
+                    : 'เลือกวิธีเก็บข้อมูลแบบไม่บันทึก หรือเข้ารหัสในเครื่องได้ด้านล่าง'}
                 </p>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigate(mode === 'hot' ? 'hot-trash' : 'slow-data')}
+                  aria-current={route === 'hot-trash' || route === 'slow-data' ? 'page' : undefined}
+                  className={`mt-3 flex min-h-[38px] w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-medium transition-colors cursor-pointer ${
+                    route === 'hot-trash' || route === 'slow-data'
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+                      : 'text-[var(--ink-subtle)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  <ToolIcon
+                    name={mode === 'hot' ? 'trash' : 'database'}
+                    className="h-[15px] w-[15px] shrink-0"
+                  />
+                  <span>{mode === 'hot' ? 'ถังพักข้อความ' : 'ดูแลข้อมูลในเครื่อง'}</span>
+                </button>
               </div>
             </aside>
           </>

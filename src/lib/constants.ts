@@ -101,14 +101,14 @@ export const HOT_TOOLS: readonly NavToolDef[] = [
     id: 'hot-reflect',
     label: 'เข้าใจตัวเอง',
     shortLabel: 'เข้าใจใจ',
-    description: 'ทบทวนเหตุการณ์และความรู้สึกทีละขั้น',
+    description: 'เหมาะตอนใจเริ่มเย็นลงแล้ว ทบทวนทีละขั้น',
     icon: 'heart',
   },
   {
     id: 'hot-draft',
     label: 'ร่างไว้ก่อน',
     shortLabel: 'ร่างไว้',
-    description: 'พักคำพูดไว้ที่นี่ก่อนส่งข้อความจริง',
+    description: 'พักคำพูดไว้ที่นี่ก่อนส่งจริงเมื่อเริ่มนิ่ง',
     icon: 'pen',
   },
   {
@@ -119,6 +119,9 @@ export const HOT_TOOLS: readonly NavToolDef[] = [
     icon: 'trash',
   },
 ];
+
+/** Calmer primary sidebar/mobile nav lists without secondary utility pages */
+export const HOT_NAV_TOOLS: readonly NavToolDef[] = HOT_TOOLS.filter((t) => t.id !== 'hot-trash');
 
 export const SLOW_TOOLS: readonly NavToolDef[] = [
   {
@@ -164,6 +167,8 @@ export const SLOW_TOOLS: readonly NavToolDef[] = [
     icon: 'database',
   },
 ];
+
+export const SLOW_NAV_TOOLS: readonly NavToolDef[] = SLOW_TOOLS.filter((t) => t.id !== 'slow-data');
 
 export const STATUS_LABELS: Record<GoalStatus, string> = {
   planned: 'ตั้งใจไว้',

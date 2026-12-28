@@ -177,6 +177,15 @@ export function UtilityViews({
                 </p>
               </div>
             </div>
+            <div className="pt-1 flex justify-end">
+              <button
+                type="button"
+                onClick={() => onNavigate('slow-data')}
+                className="text-xs font-medium text-[var(--accent-ink)] hover:underline cursor-pointer"
+              >
+                จัดการวิธีเก็บข้อมูลในเครื่อง (ดูแลข้อมูล) →
+              </button>
+            </div>
           </div>
         </section>
 
