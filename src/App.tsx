@@ -712,13 +712,14 @@ export default function App() {
   const accountLabel = authUser ? getDisplayName(authUser) : undefined;
 
   return (
-    <AppShell
-      route={route}
-      prefs={prefs}
-      accountLabel={accountLabel}
-      onOpenAuth={() => setAuthOpen(true)}
-      onNavigate={navigate}
-    >
+    <>
+      <AppShell
+        route={route}
+        prefs={prefs}
+        accountLabel={accountLabel}
+        onOpenAuth={() => setAuthOpen(true)}
+        onNavigate={navigate}
+      >
       {route === 'choose' && <ChooseView onNavigate={navigate} />}
 
       {route.startsWith('hot-') && (
@@ -783,6 +784,8 @@ export default function App() {
         />
       )}
 
+      </AppShell>
+
       {/* Polite accessible toast feedback with optional Undo button */}
       <div
         aria-live="polite"
@@ -792,13 +795,13 @@ export default function App() {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-medium shadow-lg ${
+            className={`pointer-events-auto flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-medium shadow-xl ring-1 ring-white/10 ${
               t.tone === 'error'
                 ? 'bg-[var(--danger)] text-[var(--danger-fg)]'
                 : 'bg-[#1f2933] text-white'
             }`}
           >
-            <span className="flex-1 text-center">{t.message}</span>
+            <span className="flex-1 text-center leading-snug">{t.message}</span>
             {t.undoLabel && t.onUndo && (
               <button
                 type="button"
@@ -836,6 +839,6 @@ export default function App() {
       />
 
       <ConfirmDialog options={confirmState} onResolve={resolveConfirm} />
-    </AppShell>
+    </>
   );
 }
