@@ -17,12 +17,20 @@ import { FlameMascot } from '../components/Mascots';
 import { TimerWidget } from '../components/TimerWidget';
 import {
   BUBBLE_COUNT,
+  COGNITIVE_DISTORTIONS,
   EMOTION_OPTIONS,
   HOT_TOOLS,
   INITIAL_REFLECT_DRAFT,
   POP_WORDS,
   REFLECTION_STEPS,
 } from '../lib/constants';
+import {
+  buildReflectSummaryText,
+  formatBeliefDelta,
+  formatIntensityDelta,
+  getDistortionLabels,
+  shouldShowVentNudge,
+} from '../lib/cbt';
 import { playSoftPop } from '../lib/sound';
 import { createId } from '../lib/workspace';
 import type { HotSession, ReflectDraft, RouteId, TimerState, TrashItem } from '../types';
@@ -355,6 +363,92 @@ function GroundingCard() {
   );
 }
 
+function OptionalRatingSlider({
+  id,
+  label,
+  buttonLabel,
+  value,
+  defaultValue,
+  min,
+  max,
+  step = 1,
+  unit = '',
+  minCaption,
+  maxCaption,
+  deltaLabel,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  buttonLabel: string;
+  value: number | null;
+  defaultValue: number;
+  min: number;
+  max: number;
+  step?: number;
+  unit?: string;
+  minCaption: string;
+  maxCaption: string;
+  deltaLabel?: string | null;
+  onChange: (next: number | null) => void;
+}) {
+  if (value === null) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-[var(--line-strong)] bg-[var(--canvas)]/70 px-4 py-3">
+        <span className="text-sm text-[var(--ink-muted)]">{label}</span>
+        <button
+          type="button"
+          onClick={() => onChange(defaultValue)}
+          className="min-h-[36px] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--accent-ink)] hover:bg-[var(--surface-soft)] cursor-pointer whitespace-nowrap"
+        >
+          {buttonLabel}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl border border-[var(--line)] bg-[var(--canvas)] p-4">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <label htmlFor={id} className="font-medium text-[var(--ink)]">
+          {label}
+        </label>
+        <div className="flex items-center gap-2.5">
+          {deltaLabel && (
+            <span className="rounded-lg bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--accent-ink)] tabular-nums">
+              {deltaLabel}
+            </span>
+          )}
+          <span className="font-semibold text-[var(--accent-ink)] tabular-nums">
+            {unit === '%' ? `${value}%` : `${value} / ${max}`}
+          </span>
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            className="text-xs font-medium text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:underline cursor-pointer"
+          >
+            ล้าง
+          </button>
+        </div>
+      </div>
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full accent-[var(--accent)]"
+      />
+      <div className="mt-1 flex justify-between text-xs text-[var(--ink-subtle)]">
+        <span>{minCaption}</span>
+        <span>{maxCaption}</span>
+      </div>
+    </div>
+  );
+}
+
 export function HotViews({
   route,
   session,
@@ -373,6 +467,29 @@ export function HotViews({
   const [draftCooldownEnd, setDraftCooldownEnd] = useState<number | null>(null);
   const [draftCooldownSec, setDraftCooldownSec] = useState(0);
   const [reflectShortMode, setReflectShortMode] = useState(false);
+  const [distortionsOpen, setDistortionsOpen] = useState(false);
+  const [ventNudgeDismissed, setVentNudgeDismissed] = useState(false);
+  const [ventStartedAt, setVentStartedAt] = useState<number | null>(null);
+  const [ventNow, setVentNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const hasText = session.ventText.trim().length > 0;
+    if (!hasText) {
+      setVentStartedAt(null);
+      setVentNudgeDismissed(false);
+      return;
+    }
+    if (ventStartedAt === null) {
+      setVentStartedAt(Date.now());
+    }
+  }, [session.ventText, ventStartedAt]);
+
+  useEffect(() => {
+    if (route !== 'hot-vent' || ventStartedAt === null || ventNudgeDismissed) return;
+    if (session.ventText.trim().length < 40) return;
+    const id = window.setInterval(() => setVentNow(Date.now()), 10_000);
+    return () => window.clearInterval(id);
+  }, [route, ventStartedAt, ventNudgeDismissed, session.ventText]);
 
   useEffect(() => {
     if (!draftCooldownEnd) return;
@@ -666,6 +783,9 @@ export function HotViews({
       onNotify('ล้างข้อความแล้ว');
     };
 
+    const ventElapsedMs = ventStartedAt !== null ? Math.max(0, ventNow - ventStartedAt) : 0;
+    const showVentNudge = shouldShowVentNudge(session.ventText, ventElapsedMs, ventNudgeDismissed);
+
     return (
       <div className="animate-page-in space-y-5">
         <div>
@@ -713,6 +833,40 @@ export function HotViews({
               </button>
             </div>
           </div>
+
+          {showVentNudge && (
+            <div
+              role="status"
+              className="mt-4 rounded-2xl border border-[var(--accent)]/25 bg-[var(--accent-soft)]/55 p-4"
+            >
+              <p className="text-sm leading-relaxed text-[var(--ink)]">
+                ระบายออกมาพอสมควรแล้ว หากเริ่มรู้สึกว่าคิดวนเรื่องเดิม ลองพักหายใจสักครู่หรือขยับไปมองอีกมุมได้นะ
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('hot-pause')}
+                  className="min-h-[38px] rounded-xl bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
+                >
+                  พักสักครู่
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('hot-reflect')}
+                  className="min-h-[38px] rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-4 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)] cursor-pointer whitespace-nowrap"
+                >
+                  ไปเข้าใจตัวเอง
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVentNudgeDismissed(true)}
+                  className="ml-auto text-xs font-medium text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:underline cursor-pointer"
+                >
+                  ซ่อนไว้ก่อน
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="mt-5 border-t border-[var(--line)] pt-4 flex flex-wrap items-center justify-between gap-2">
             <p className="type-meta flex items-center gap-1.5">
@@ -822,20 +976,24 @@ export function HotViews({
       });
     };
 
-    const summaryText = [
-      r.situation && `เหตุการณ์: ${r.situation}`,
-      r.thought && `ความคิดแรก: ${r.thought}`,
-      (r.emotions.length > 0 || r.customEmotion) &&
-        `ความรู้สึก: ${[...r.emotions, r.customEmotion].filter(Boolean).join(', ')} (ความเข้มข้น ${r.intensity}/10)`,
-      r.evidenceFor && `ข้อมูลที่สนับสนุน: ${r.evidenceFor}`,
-      r.evidenceAgainst && `ข้อมูลอีกมุม: ${r.evidenceAgainst}`,
-      r.balancedThought && `มุมมองที่สมดุล: ${r.balancedThought}`,
-      r.canControl && `พอจัดการได้: ${r.canControl}`,
-      r.cannotControl && `นอกการควบคุม: ${r.cannotControl}`,
-      r.nextStep && `ก้าวเล็กๆ ถัดไป: ${r.nextStep}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
+    const toggleDistortion = (id: string) => {
+      const exists = r.distortions.includes(id);
+      patchReflect({
+        distortions: exists
+          ? r.distortions.filter((item) => item !== id)
+          : [...r.distortions, id],
+      });
+    };
+
+    const summaryText = buildReflectSummaryText(r);
+    const beliefDelta = formatBeliefDelta(r.thoughtBeliefBefore, r.thoughtBeliefAfter);
+    const intensityDelta = formatIntensityDelta(r.intensity, r.intensityAfter);
+    const selectedDistortionLabels = getDistortionLabels(r.distortions);
+    const hasShiftSummary =
+      r.thoughtBeliefBefore !== null ||
+      r.thoughtBeliefAfter !== null ||
+      r.balancedBelief !== null ||
+      r.intensityAfter !== null;
 
     return (
       <div className="animate-page-in space-y-5">
@@ -962,6 +1120,78 @@ export function HotViews({
                 </div>
               ) : (
                 <div className="space-y-4">
+                  {/* Step 4: Optional collapsible Cognitive Distortions checklist */}
+                  {activeStepIdx === 3 && (
+                    <div className="rounded-2xl border border-[var(--line)] bg-[var(--canvas)]/70 overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => setDistortionsOpen((v) => !v)}
+                        aria-expanded={distortionsOpen}
+                        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[var(--surface-soft)]/50 transition-colors cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <span className="text-sm font-medium text-[var(--ink)]">
+                            สังเกตกับดักความคิดที่อาจเกิดขึ้น (ไม่บังคับ)
+                          </span>
+                          {r.distortions.length > 0 && (
+                            <span className="ml-2 inline-flex items-center rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--accent-ink)] tabular-nums">
+                              เลือก {r.distortions.length}
+                            </span>
+                          )}
+                          <p className="type-meta mt-0.5">
+                            ช่วยตั้งชื่อรูปแบบความคิดแบบไม่ตัดสินตัวเอง เลือกได้หลายข้อหรือข้ามได้เลย
+                          </p>
+                        </div>
+                        <ChevronDown
+                          className={`h-4 w-4 shrink-0 text-[var(--ink-subtle)] transition-transform ${
+                            distortionsOpen ? 'rotate-180' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+
+                      {distortionsOpen && (
+                        <div className="border-t border-[var(--line)] p-3.5 sm:p-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {COGNITIVE_DISTORTIONS.map((item) => {
+                            const checked = r.distortions.includes(item.id);
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => toggleDistortion(item.id)}
+                                aria-pressed={checked}
+                                className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition-colors cursor-pointer ${
+                                  checked
+                                    ? 'border-[var(--accent)]/50 bg-[var(--accent-soft)]/70'
+                                    : 'border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--surface-soft)]/70'
+                                }`}
+                              >
+                                <span
+                                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                                    checked
+                                      ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
+                                      : 'border-[var(--line-strong)] bg-[var(--canvas)]'
+                                  }`}
+                                  aria-hidden="true"
+                                >
+                                  {checked && <Check className="h-3.5 w-3.5" />}
+                                </span>
+                                <span className="min-w-0">
+                                  <span className="block text-sm font-medium text-[var(--ink)]">
+                                    {item.label}
+                                  </span>
+                                  <span className="mt-0.5 block text-xs leading-relaxed text-[var(--ink-subtle)]">
+                                    {item.hint}
+                                  </span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {current.fields.map((field) => (
                     <div key={field.key}>
                       <label
@@ -980,6 +1210,80 @@ export function HotViews({
                       />
                     </div>
                   ))}
+
+                  {/* Step 2: Optional belief rating in the automatic thought (0–100%) */}
+                  {activeStepIdx === 1 && (
+                    <OptionalRatingSlider
+                      id="reflect-belief-before"
+                      label="คุณเชื่อความคิดนี้มากแค่ไหน? (ไม่บังคับ)"
+                      buttonLabel="ให้คะแนนความเชื่อ (%)"
+                      value={r.thoughtBeliefBefore}
+                      defaultValue={70}
+                      min={0}
+                      max={100}
+                      step={5}
+                      unit="%"
+                      minCaption="ไม่เชื่อเลย (0%)"
+                      maxCaption="เชื่อทั้งหมด (100%)"
+                      onChange={(next) => patchReflect({ thoughtBeliefBefore: next })}
+                    />
+                  )}
+
+                  {/* Step 5: Optional balanced belief, re-rated original belief, and emotion re-check */}
+                  {activeStepIdx === 4 && (
+                    <div className="space-y-3 pt-1">
+                      <p className="text-xs font-medium text-[var(--ink-subtle)]">
+                        เช็กความเปลี่ยนแปลงหลังทบทวน (ไม่บังคับ)
+                      </p>
+                      <OptionalRatingSlider
+                        id="reflect-balanced-belief"
+                        label="เชื่อมุมมองที่สมดุลใหม่นี้มากแค่ไหน?"
+                        buttonLabel="ให้คะแนนความเชื่อ (%)"
+                        value={r.balancedBelief}
+                        defaultValue={60}
+                        min={0}
+                        max={100}
+                        step={5}
+                        unit="%"
+                        minCaption="ยังไม่ค่อยเชื่อ (0%)"
+                        maxCaption="เชื่อมาก (100%)"
+                        onChange={(next) => patchReflect({ balancedBelief: next })}
+                      />
+                      <OptionalRatingSlider
+                        id="reflect-belief-after"
+                        label={
+                          r.thoughtBeliefBefore !== null
+                            ? `ตอนนี้ยังเชื่อความคิดเดิมอยู่กี่ %? (เดิม ${r.thoughtBeliefBefore}%)`
+                            : 'ตอนนี้ยังเชื่อความคิดเดิมอยู่กี่ %?'
+                        }
+                        buttonLabel="วัดความเชื่อซ้ำ (%)"
+                        value={r.thoughtBeliefAfter}
+                        defaultValue={r.thoughtBeliefBefore ?? 50}
+                        min={0}
+                        max={100}
+                        step={5}
+                        unit="%"
+                        minCaption="ไม่เชื่อเลย (0%)"
+                        maxCaption="เชื่อทั้งหมด (100%)"
+                        deltaLabel={beliefDelta}
+                        onChange={(next) => patchReflect({ thoughtBeliefAfter: next })}
+                      />
+                      <OptionalRatingSlider
+                        id="reflect-intensity-after"
+                        label={`ความเข้มข้นของอารมณ์ตอนนี้ (เดิม ${r.intensity}/10)`}
+                        buttonLabel="วัดอารมณ์ซ้ำ (0–10)"
+                        value={r.intensityAfter}
+                        defaultValue={r.intensity}
+                        min={0}
+                        max={10}
+                        step={1}
+                        minCaption="สงบมาก (0)"
+                        maxCaption="เข้มข้นมาก (10)"
+                        deltaLabel={intensityDelta}
+                        onChange={(next) => patchReflect({ intensityAfter: next })}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1013,6 +1317,61 @@ export function HotViews({
             </div>
           ) : (
             <div className="space-y-5">
+              {hasShiftSummary && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {(r.thoughtBeliefBefore !== null || r.thoughtBeliefAfter !== null) && (
+                    <div className="rounded-2xl border border-[var(--line)] bg-[var(--canvas)] p-4">
+                      <p className="type-meta">ความเชื่อในความคิดเดิม</p>
+                      <p className="mt-1 text-base font-semibold text-[var(--ink)] tabular-nums">
+                        {r.thoughtBeliefBefore !== null ? `${r.thoughtBeliefBefore}%` : '—'}
+                        {' → '}
+                        {r.thoughtBeliefAfter !== null ? `${r.thoughtBeliefAfter}%` : '—'}
+                      </p>
+                      {beliefDelta && (
+                        <p className="mt-0.5 text-xs font-medium text-[var(--accent-ink)]">
+                          {beliefDelta}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  {r.balancedBelief !== null && (
+                    <div className="rounded-2xl border border-[var(--line)] bg-[var(--canvas)] p-4">
+                      <p className="type-meta">ความเชื่อในมุมมองใหม่</p>
+                      <p className="mt-1 text-base font-semibold text-[var(--ink)] tabular-nums">
+                        {r.balancedBelief}%
+                      </p>
+                    </div>
+                  )}
+                  {r.intensityAfter !== null && (
+                    <div className="rounded-2xl border border-[var(--line)] bg-[var(--canvas)] p-4">
+                      <p className="type-meta">ความเข้มข้นของอารมณ์</p>
+                      <p className="mt-1 text-base font-semibold text-[var(--ink)] tabular-nums">
+                        {r.intensity}/10 → {r.intensityAfter}/10
+                      </p>
+                      {intensityDelta && (
+                        <p className="mt-0.5 text-xs font-medium text-[var(--accent-ink)]">
+                          {intensityDelta}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {selectedDistortionLabels.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="type-meta">กับดักความคิดที่สังเกตได้:</span>
+                  {selectedDistortionLabels.map((lbl) => (
+                    <span
+                      key={lbl}
+                      className="rounded-lg bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-medium text-[var(--accent-ink)]"
+                    >
+                      {lbl}
+                    </span>
+                  ))}
+                </div>
+              )}
+
               <div className="rounded-2xl bg-[var(--canvas)] p-4 sm:p-5">
                 {summaryText ? (
                   <pre className="whitespace-pre-wrap font-sans text-sm leading-7 text-[var(--ink)]">

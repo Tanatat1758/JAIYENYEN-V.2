@@ -99,12 +99,17 @@ export interface ReflectDraft {
   step: number;
   situation: string;
   thought: string;
+  thoughtBeliefBefore: number | null;
   emotions: string[];
   customEmotion: string;
   intensity: number;
+  distortions: string[];
   evidenceFor: string;
   evidenceAgainst: string;
   balancedThought: string;
+  balancedBelief: number | null;
+  thoughtBeliefAfter: number | null;
+  intensityAfter: number | null;
   canControl: string;
   cannotControl: string;
   nextStep: string;

@@ -315,6 +315,38 @@ export function UtilityViews({
         </div>
       </section>
 
+      <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7 shadow-[var(--shadow-card)] space-y-4">
+        <div>
+          <h2 className="type-card-title">ได้รับแรงบันดาลใจจากหลัก CBT</h2>
+          <p className="type-muted mt-2">
+            เครื่องมือหลายส่วนในใจเย็นเย็นได้รับแรงบันดาลใจจากหลัก{' '}
+            <strong className="font-medium text-[var(--ink)]">
+              CBT (Cognitive Behavioral Therapy)
+            </strong>{' '}
+            หรือการปรับความคิดและพฤติกรรม ซึ่งเป็นแนวทางทางจิตวิทยาที่ชวนสังเกตความเชื่อมโยงระหว่าง{' '}
+            <strong className="font-medium text-[var(--ink)]">
+              เหตุการณ์ → ความคิด → อารมณ์ → การกระทำ
+            </strong>{' '}
+            เพื่อให้เห็นความคิดอัตโนมัติชัดขึ้น ชั่งข้อมูลรอบด้าน และเลือกมุมมองหรือก้าวเล็กๆ ที่เป็นธรรมกับตัวเองมากขึ้น
+          </p>
+        </div>
+
+        <div className="border-t border-[var(--line)] pt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <h3 className="text-sm font-semibold text-[var(--ink)]">ส่วนที่นำแนวคิดมาใช้</h3>
+            <p className="type-meta mt-1.5">
+              หน้าเข้าใจตัวเอง (การแยกเหตุการณ์ ความคิดแรก คะแนนความเชื่อ กับดักความคิด และมุมมองที่สมดุล) การเช็กระดับอารมณ์ 0–10 และการแบ่งก้าวเล็กๆ ในโหมดใจค่อยค่อย รวมถึงเทคนิคผ่อนจังหวะอย่างการหายใจและ 5-4-3-2-1 เมื่ออารมณ์ยังเข้มข้น
+            </p>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-[var(--ink)]">ขอบเขตของเว็บไซต์</h3>
+            <p className="type-meta mt-1.5">
+              ใจเย็นเย็นนำหลักการบางส่วนมาปรับเป็นเครื่องมือดูแลใจเบื้องต้นด้วยตัวเองเท่านั้น ไม่ใช่โปรแกรมการบำบัดด้วย CBT เต็มรูปแบบ ไม่ใช่การวินิจฉัยโรค และไม่สามารถทดแทนการพูดคุยกับนักจิตวิทยาหรือแพทย์ผู้เชี่ยวชาญได้
+            </p>
+          </div>
+        </div>
+      </section>
+
       <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7 shadow-[var(--shadow-card)] space-y-3">
         <h2 className="type-card-title">ประกาศความเป็นส่วนตัว (Privacy)</h2>
         <ul className="space-y-2 text-sm leading-relaxed text-[var(--ink-muted)]">

@@ -396,16 +396,70 @@ export const DEFAULT_PREFS: UserPrefs = {
   largeText: false,
 };
 
+export interface CognitiveDistortionDef {
+  id: string;
+  label: string;
+  hint: string;
+}
+
+export const COGNITIVE_DISTORTIONS: readonly CognitiveDistortionDef[] = [
+  {
+    id: 'all-or-nothing',
+    label: 'คิดแบบขาว–ดำ',
+    hint: 'มองเป็นดีสุดหรือแย่สุด ไม่มีพื้นที่ตรงกลาง',
+  },
+  {
+    id: 'overgeneralization',
+    label: 'คิดเหมารวม',
+    hint: 'เกิดเรื่องเดียวแล้วสรุปว่าจะเป็นแบบนี้เสมอ',
+  },
+  {
+    id: 'catastrophizing',
+    label: 'คิดไปในทางร้ายที่สุด',
+    hint: 'คาดว่าผลลัพธ์จะเลวร้ายที่สุดก่อนมีข้อมูลครบ',
+  },
+  {
+    id: 'mind-reading',
+    label: 'เดาใจคนอื่น',
+    hint: 'มั่นใจว่าเขาคิดลบกับเราทั้งที่ยังไม่ได้ถาม',
+  },
+  {
+    id: 'self-blame',
+    label: 'โทษตัวเองเกินจริง',
+    hint: 'แบกเรื่องที่เกิดจากหลายปัจจัยมาเป็นความผิดตัวเองทั้งหมด',
+  },
+  {
+    id: 'discounting-positive',
+    label: 'มองข้ามเรื่องดี',
+    hint: 'จดจ่อแต่จุดพลาดจนมองไม่เห็นส่วนที่ยังไปได้ดี',
+  },
+  {
+    id: 'emotional-reasoning',
+    label: 'ตัดสินจากอารมณ์',
+    hint: 'ใช้ความรู้สึกแย่เป็นหลักฐานว่าเรื่องนั้นต้องแย่จริง',
+  },
+  {
+    id: 'should-statements',
+    label: 'คำว่า “ต้อง/ควร”',
+    hint: 'ตั้งกฎตายตัวที่กดดันตัวเองหรือคนอื่นเกินไป',
+  },
+] as const;
+
 export const INITIAL_REFLECT_DRAFT: ReflectDraft = {
   step: 0,
   situation: '',
   thought: '',
+  thoughtBeliefBefore: null,
   emotions: [],
   customEmotion: '',
   intensity: 5,
+  distortions: [],
   evidenceFor: '',
   evidenceAgainst: '',
   balancedThought: '',
+  balancedBelief: null,
+  thoughtBeliefAfter: null,
+  intensityAfter: null,
   canControl: '',
   cannotControl: '',
   nextStep: '',
