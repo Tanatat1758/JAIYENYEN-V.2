@@ -39,6 +39,42 @@ export function formatIntensityDelta(
   return diff < 0 ? `ลดลง ${Math.abs(diff)} ระดับ` : `เพิ่มขึ้น ${diff} ระดับ`;
 }
 
+export interface IntensityFeedback {
+  direction: 'down' | 'same' | 'up';
+  message: string;
+  showAlternatives: boolean;
+  showSupport: boolean;
+}
+
+export function getIntensityCheckFeedback(
+  before: number,
+  after: number
+): IntensityFeedback {
+  const diff = after - before;
+  if (diff < 0) {
+    return {
+      direction: 'down',
+      message: `เปลี่ยนจาก ${before} → ${after} (เบาลง ${Math.abs(diff)} ระดับ) ค่อยๆ ไปต่อในจังหวะที่สบายได้เลย`,
+      showAlternatives: false,
+      showSupport: false,
+    };
+  }
+  if (diff === 0) {
+    return {
+      direction: 'same',
+      message: `เปลี่ยนจาก ${before} → ${after} (เท่าเดิม) ตอนนี้อาจยังไม่เบาลงก็ได้ คุณไม่จำเป็นต้องฝืนทำต่อ ลองเปลี่ยนกิจกรรมหรือพักจากหน้าจอสักครู่`,
+      showAlternatives: true,
+      showSupport: false,
+    };
+  }
+  return {
+    direction: 'up',
+    message: `เปลี่ยนจาก ${before} → ${after} (เข้มข้นขึ้น ${diff} ระดับ) ไม่ใช่ความผิดของคุณเลย ลองหยุดพัก เปลี่ยนกิจกรรม หรือคุยกับคนที่ไว้ใจและสายด่วน 1323 ได้ทุกเมื่อ`,
+    showAlternatives: true,
+    showSupport: true,
+  };
+}
+
 export function getDistortionLabels(ids: readonly string[]): string[] {
   const labelMap = new Map<string, string>(
     COGNITIVE_DISTORTIONS.map((d) => [d.id, d.label])

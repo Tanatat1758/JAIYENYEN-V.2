@@ -5,6 +5,7 @@ import {
   buildReflectSummaryText,
   formatBeliefDelta,
   formatIntensityDelta,
+  getIntensityCheckFeedback,
   shouldShowVentNudge,
 } from './cbt';
 
@@ -49,3 +50,24 @@ test('buildReflectSummaryText includes belief shifts, distortions, and post-refr
   assert.match(summary, /คิดแบบขาว–ดำ, คิดเหมารวม/);
   assert.match(summary, /\(เชื่อ 75%\)/);
 });
+
+test('getIntensityCheckFeedback supports decreased, unchanged, and increased outcomes without blaming', () => {
+  const down = getIntensityCheckFeedback(8, 5);
+  assert.equal(down.direction, 'down');
+  assert.equal(down.showAlternatives, false);
+  assert.equal(down.showSupport, false);
+
+  const same = getIntensityCheckFeedback(6, 6);
+  assert.equal(same.direction, 'same');
+  assert.equal(same.showAlternatives, true);
+  assert.equal(same.showSupport, false);
+  assert.match(same.message, /ไม่จำเป็นต้องฝืนทำต่อ/);
+
+  const up = getIntensityCheckFeedback(5, 8);
+  assert.equal(up.direction, 'up');
+  assert.equal(up.showAlternatives, true);
+  assert.equal(up.showSupport, true);
+  assert.match(up.message, /ไม่ใช่ความผิดของคุณ/);
+  assert.match(up.message, /1323/);
+});
+

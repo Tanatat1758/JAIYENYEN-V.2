@@ -29,6 +29,7 @@ import {
   formatBeliefDelta,
   formatIntensityDelta,
   getDistortionLabels,
+  getIntensityCheckFeedback,
   shouldShowVentNudge,
 } from '../lib/cbt';
 import { playSoftPop } from '../lib/sound';
@@ -74,17 +75,22 @@ const INTENSITY_LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 function IntensityCheckCard({
   before,
   after,
+  currentRoute,
+  onNavigate,
   onChangeBefore,
   onChangeAfter,
   onReset,
 }: {
   before: number | null;
   after: number | null;
+  currentRoute: 'hot-vent' | 'hot-pause';
+  onNavigate: (route: RouteId) => void;
   onChangeBefore: (val: number) => void;
   onChangeAfter: (val: number) => void;
   onReset: () => void;
 }) {
-  const diff = before !== null && after !== null ? after - before : null;
+  const feedback =
+    before !== null && after !== null ? getIntensityCheckFeedback(before, after) : null;
 
   return (
     <section
@@ -97,7 +103,7 @@ function IntensityCheckCard({
             เช็กระดับอารมณ์ก่อน–หลัง (ไม่บังคับ)
           </h2>
           <p className="type-meta mt-0.5">
-            ใช้ดูจังหวะของใจตัวเองชั่วคราว ไม่บันทึกและไม่ส่งขึ้นบัญชี
+            ใช้ดูความเข้มข้นของอารมณ์ชั่วคราว (0–10) ไม่บันทึกและไม่ส่งขึ้นบัญชี · แยกจากระดับพลังรายวัน (1–5) ในโหมดใจค่อยค่อย
           </p>
         </div>
         {(before !== null || after !== null) && (
@@ -179,19 +185,45 @@ function IntensityCheckCard({
         </div>
       </div>
 
-      {diff !== null && (
+      {feedback && (
         <div
-          className={`rounded-2xl px-4 py-3 text-xs leading-relaxed tabular-nums ${
-            diff > 0
-              ? 'bg-[var(--danger-soft)] text-[var(--danger)]'
-              : 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+          role="status"
+          className={`rounded-2xl border px-4 py-3.5 text-xs leading-relaxed tabular-nums space-y-2.5 ${
+            feedback.direction === 'up'
+              ? 'border-[var(--line-strong)] bg-[var(--surface-soft)] text-[var(--ink)]'
+              : 'border-[var(--accent)]/20 bg-[var(--accent-soft)]/70 text-[var(--accent-ink)]'
           }`}
         >
-          {diff < 0
-            ? `เปลี่ยนจาก ${before} → ${after} (เบาลง ${Math.abs(diff)} ระดับ)`
-            : diff === 0
-              ? `เปลี่ยนจาก ${before} → ${after} (เท่าเดิม) ไม่จำเป็นต้องรีบหาย ลองพักต่ออีกสักครู่ได้`
-              : `เปลี่ยนจาก ${before} → ${after} (หนักขึ้น ${diff} ระดับ) หากไม่ไหว ลองหยุดพักหรือคุยกับคนที่ไว้ใจหรือสายด่วน 1323 ได้เลย`}
+          <p>{feedback.message}</p>
+          {feedback.showAlternatives && (
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              {currentRoute !== 'hot-pause' && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('hot-pause')}
+                  className="min-h-[34px] rounded-xl bg-[var(--surface)] border border-[var(--line)] px-3.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--canvas)] cursor-pointer whitespace-nowrap"
+                >
+                  ลองพักหายใจสักครู่
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onNavigate('hot-pop')}
+                className="min-h-[34px] rounded-xl bg-[var(--surface)] border border-[var(--line)] px-3.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--canvas)] cursor-pointer whitespace-nowrap"
+              >
+                เปลี่ยนไปกดฟองสบู่
+              </button>
+              {feedback.showSupport && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('help')}
+                  className="min-h-[34px] rounded-xl bg-[var(--accent)] px-3.5 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
+                >
+                  ดูช่องทางช่วยเหลือ (1323)
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
     </section>
@@ -555,6 +587,11 @@ export function HotViews({
           <h3 className="type-card-title mt-4">{tool.label}</h3>
           <p className="type-muted mt-1.5 text-[0.82rem]">{tool.description}</p>
         </div>
+        {tool.meta && (
+          <p className="mt-3 pt-2.5 border-t border-[var(--line)] text-xs text-[var(--ink-subtle)]">
+            {tool.meta}
+          </p>
+        )}
       </button>
     );
 
@@ -579,16 +616,19 @@ export function HotViews({
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
                 >
                   <Play className="h-4 w-4" aria-hidden="true" />
-                  พักหายใจ 1 นาที
+                  เริ่มพักสั้นๆ (1 นาที)
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('hot-vent')}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--surface-soft)] cursor-pointer whitespace-nowrap"
                 >
-                  ไปห้องระบายเลย
+                  ไปห้องระบาย
                 </button>
               </div>
+              <p className="type-meta mt-3">
+                ไม่รู้จะเริ่มตรงไหน กด “เริ่มพักสั้นๆ” ได้เลย ไม่ต้องพิมพ์อะไรและไม่ต้องสมัครสมาชิก
+              </p>
             </div>
             <div className="shrink-0">
               <FlameMascot size="lg" />
@@ -774,7 +814,7 @@ export function HotViews({
       if (!session.ventText.trim()) return;
       const ok = await onConfirm({
         title: 'ล้างข้อความในห้องระบาย?',
-        text: 'ข้อความนี้จะหายไปทันทีและไม่ได้ถูกเก็บไว้ที่ไหน',
+        text: 'ข้อความในช่องนี้จะถูกลบออกจากหน่วยความจำรอบนี้ทันที (ข้อความที่เคยย้ายไปถังพักหรือส่งเข้าโหมดใจค่อยค่อยจะไม่ถูกลบตาม)',
         confirmLabel: 'ล้างข้อความ',
         danger: true,
       });
@@ -895,6 +935,8 @@ export function HotViews({
         <IntensityCheckCard
           before={session.intensityBefore}
           after={session.intensityAfter}
+          currentRoute="hot-vent"
+          onNavigate={onNavigate}
           onChangeBefore={(val) => onUpdateSession((prev) => ({ ...prev, intensityBefore: val }))}
           onChangeAfter={(val) => onUpdateSession((prev) => ({ ...prev, intensityAfter: val }))}
           onReset={() =>
@@ -932,6 +974,8 @@ export function HotViews({
         <IntensityCheckCard
           before={session.intensityBefore}
           after={session.intensityAfter}
+          currentRoute="hot-pause"
+          onNavigate={onNavigate}
           onChangeBefore={(val) => onUpdateSession((prev) => ({ ...prev, intensityBefore: val }))}
           onChangeAfter={(val) => onUpdateSession((prev) => ({ ...prev, intensityAfter: val }))}
           onReset={() =>

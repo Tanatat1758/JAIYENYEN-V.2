@@ -64,6 +64,7 @@ export interface NavToolDef {
   label: string;
   shortLabel: string;
   description: string;
+  meta?: string;
   icon: 'home' | 'grid' | 'chat' | 'clock' | 'heart' | 'pen' | 'trash' | 'calendar' | 'book' | 'chart' | 'database';
 }
 
@@ -80,7 +81,8 @@ export const HOT_TOOLS: readonly NavToolDef[] = [
     id: 'hot-pop',
     label: 'ป็อปแป๊กคลายเครียด',
     shortLabel: 'ป็อปแป๊ก',
-    description: 'กดฟองสบู่ทีละฟอง ให้ใจค่อยๆ ผ่อนจังหวะ',
+    description: 'กดฟองสบู่ทีละฟอง ให้มือและใจค่อยๆ ผ่อนจังหวะ',
+    meta: '1–2 นาที · ไม่ต้องพิมพ์',
     icon: 'grid',
   },
   {
@@ -88,6 +90,7 @@ export const HOT_TOOLS: readonly NavToolDef[] = [
     label: 'ห้องระบาย',
     shortLabel: 'ระบาย',
     description: 'เขียนสิ่งที่ค้างในใจ ไม่ต้องเรียบเรียงให้สวย',
+    meta: 'ตามจังหวะ · ต้องพิมพ์',
     icon: 'chat',
   },
   {
@@ -95,27 +98,30 @@ export const HOT_TOOLS: readonly NavToolDef[] = [
     label: 'พักสักครู่',
     shortLabel: 'พักครู่',
     description: 'พักหายใจ 30 วิ 1 นาที หรือเท่าที่พร้อม',
+    meta: '30 วิ–2 นาที · ไม่ต้องพิมพ์',
     icon: 'clock',
   },
   {
     id: 'hot-reflect',
     label: 'เข้าใจตัวเอง',
     shortLabel: 'เข้าใจใจ',
-    description: 'เหมาะตอนใจเริ่มเย็นลงแล้ว ทบทวนทีละขั้น',
+    description: 'ตัวเลือกสำหรับตอนใจเริ่มนิ่ง ค่อยๆ ทบทวนทีละขั้น',
+    meta: '3–7 ขั้น · ข้ามข้อได้',
     icon: 'heart',
   },
   {
     id: 'hot-draft',
     label: 'ร่างไว้ก่อน',
     shortLabel: 'ร่างไว้',
-    description: 'พักคำพูดไว้ที่นี่ก่อนส่งจริงเมื่อเริ่มนิ่ง',
+    description: 'เขียนฉบับแรกแล้วค่อยปรับคำก่อนคัดลอกไปส่งจริง',
+    meta: 'ตามจังหวะ · ต้องพิมพ์',
     icon: 'pen',
   },
   {
     id: 'hot-trash',
     label: 'ถังพักข้อความ',
     shortLabel: 'ถังพัก',
-    description: 'วางสิ่งที่ไม่อยากถือไว้ แล้วค่อยปล่อย',
+    description: 'ที่พักข้อความชั่วคราวก่อนปล่อยทิ้ง (หายเมื่อรีเฟรช)',
     icon: 'trash',
   },
 ];

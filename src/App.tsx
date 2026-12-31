@@ -385,7 +385,12 @@ export default function App() {
         try {
           const env = await encryptWorkspace(nextWs, pass);
           if (seq !== encryptSeqRef.current) return;
-          saveEncryptedEnvelope(env);
+          const ok = saveEncryptedEnvelope(env);
+          if (!ok) {
+            setSaveStatus('error');
+            notify('พื้นที่เก็บข้อมูลในเบราว์เซอร์เต็มหรือไม่พร้อมใช้งาน ข้อมูลรอบนี้ยังไม่ถูกบันทึกถาวร', 'error');
+            return;
+          }
           setEncryptedEnvelope(env);
           setSaveStatus('saved');
         } catch {
@@ -436,7 +441,13 @@ export default function App() {
           return next;
         }
         if (storageMode === 'local') {
-          saveLocalWorkspace(next);
+          const ok = saveLocalWorkspace(next);
+          queueMicrotask(() => {
+            setSaveStatus(ok ? 'saved' : 'error');
+            if (!ok) {
+              notify('พื้นที่เก็บข้อมูลในเบราว์เซอร์เต็มหรือไม่พร้อมใช้งาน ข้อมูลรอบนี้ยังไม่ถูกบันทึกถาวร', 'error');
+            }
+          });
         } else if (storageMode === 'encrypted' && vaultPassphrase && !vaultLocked) {
           scheduleEncryptedPersist(next, vaultPassphrase);
         }
@@ -452,6 +463,7 @@ export default function App() {
       vaultLocked,
       scheduleCloudPersist,
       scheduleEncryptedPersist,
+      notify,
     ]
   );
 
@@ -583,13 +595,18 @@ export default function App() {
 
   const handleSelectLocalMode = () => {
     if (encryptDebounceRef.current) window.clearTimeout(encryptDebounceRef.current);
+    const wsOk = saveLocalWorkspace(workspace);
+    const modeOk = wsOk ? saveStorageMode('local') : false;
+    if (!modeOk || !wsOk) {
+      setSaveStatus('error');
+      notify('ไม่สามารถบันทึกลงเบราว์เซอร์ได้ (พื้นที่อาจเต็มหรือถูกปิดกั้น) ข้อมูลรอบนี้ยังอยู่ในหน่วยความจำชั่วคราว', 'error');
+      return;
+    }
     clearEncryptedEnvelope();
     setEncryptedEnvelope(null);
     setVaultPassphrase(null);
     setVaultLocked(false);
     setStorageMode('local');
-    saveStorageMode('local');
-    saveLocalWorkspace(workspace);
     setSaveStatus('saved');
     notify('เปลี่ยนเป็นเก็บในเครื่องแบบไม่ล็อกแล้ว');
   };
@@ -598,9 +615,14 @@ export default function App() {
     try {
       setSaveStatus('saving');
       const env = await encryptWorkspace(workspace, passphrase);
+      const envOk = saveEncryptedEnvelope(env);
+      const modeOk = saveStorageMode('encrypted');
+      if (!envOk || !modeOk) {
+        setSaveStatus('error');
+        notify('ไม่สามารถบันทึกข้อมูลเข้ารหัสลงเบราว์เซอร์ได้ (พื้นที่อาจเต็มหรือถูกปิดกั้น)', 'error');
+        return;
+      }
       clearLocalWorkspace();
-      saveEncryptedEnvelope(env);
-      saveStorageMode('encrypted');
       setEncryptedEnvelope(env);
       setVaultPassphrase(passphrase);
       setVaultLocked(false);
@@ -638,9 +660,17 @@ export default function App() {
   const handleImportEncrypted = async (env: EncryptedEnvelope, passphrase: string) => {
     try {
       const restored = await decryptWorkspace(env, passphrase);
+      const envOk = saveEncryptedEnvelope(env);
+      const modeOk = saveStorageMode('encrypted');
+      if (!envOk || !modeOk) {
+        setSaveStatus('error');
+        notify('ปลดล็อกไฟล์ได้ แต่พื้นที่เก็บข้อมูลในเบราว์เซอร์ไม่พอที่จะบันทึกถาวร', 'error');
+        setWorkspace(restored);
+        setVaultPassphrase(passphrase);
+        setVaultLocked(false);
+        return;
+      }
       clearLocalWorkspace();
-      saveEncryptedEnvelope(env);
-      saveStorageMode('encrypted');
       setEncryptedEnvelope(env);
       setWorkspace(restored);
       setVaultPassphrase(passphrase);

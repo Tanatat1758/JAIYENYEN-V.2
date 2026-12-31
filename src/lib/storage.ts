@@ -44,11 +44,12 @@ export function loadStorageMode(): StorageMode {
   }
 }
 
-export function saveStorageMode(mode: StorageMode): void {
+export function saveStorageMode(mode: StorageMode): boolean {
   try {
     localStorage.setItem(MODE_KEY, mode);
+    return true;
   } catch {
-    // Ignore storage denial gracefully
+    return false;
   }
 }
 

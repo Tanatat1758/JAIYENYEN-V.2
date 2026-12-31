@@ -1162,6 +1162,11 @@ export function SlowViews({
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      onNotify('ไฟล์สำรองมีขนาดใหญ่เกิน 5 MB กรุณาตรวจสอบไฟล์อีกครั้ง', 'error');
+      e.target.value = '';
+      return;
+    }
     try {
       const text = await file.text();
       const parsed: unknown = JSON.parse(text);
@@ -1170,7 +1175,7 @@ export function SlowViews({
         return;
       }
       setImportFileData(parsed);
-      onNotify('อ่านไฟล์แล้ว กรุณากรอกรหัสผ่านเพื่อปลดล็อก');
+      onNotify('อ่านไฟล์แล้ว กรุณากรอกรหัสผ่านเพื่อปลดล็อก (ข้อมูลเดิมในรอบนี้จะถูกแทนที่)');
     } catch {
       onNotify('ไม่สามารถอ่านไฟล์ได้ กรุณาตรวจสอบไฟล์อีกครั้ง', 'error');
     }
@@ -1182,7 +1187,7 @@ export function SlowViews({
       <div>
         <h1 className="type-page-title">ดูแลข้อมูล</h1>
         <p className="type-muted mt-1">
-          เลือกวิธีเก็บข้อมูลโหมดใจค่อยค่อยให้เหมาะกับการใช้งานของคุณ ส่วนโหมดใจร้อนร้อนจะไม่ถูกบันทึกไว้ที่ไหนเลย
+          เลือกวิธีเก็บข้อมูลโหมดใจค่อยค่อยให้เหมาะกับการใช้งานของคุณ ส่วนโหมดใจร้อนร้อนอยู่ในหน่วยความจำชั่วคราวเท่านั้น ยกเว้นก้าวถัดไปที่คุณเลือกส่งเข้าโหมดใจค่อยค่อยเอง
         </p>
       </div>
 
@@ -1405,6 +1410,9 @@ export function SlowViews({
             <input type="file" accept=".json,application/json" onChange={handleImportFile} className="sr-only" />
           </label>
         </div>
+        <p className="type-meta">
+          ไฟล์สำรองเป็นไฟล์ JSON ที่เข้ารหัสเฉพาะข้อมูลโหมดใจค่อยค่อย (อ่านตรงๆ ไม่ได้ถ้าไม่มีรหัสผ่าน) และเมื่อนำเข้าจะแทนที่ข้อมูลโหมดใจค่อยค่อยในเบราว์เซอร์นี้
+        </p>
 
         {importFileData && (
           <form
@@ -1464,6 +1472,42 @@ export function SlowViews({
         >
           ล้างข้อมูลทั้งหมด
         </button>
+      </section>
+
+      <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6 shadow-[var(--shadow-card)] space-y-3">
+        <h2 className="type-card-title">สรุปสั้นๆ เรื่องข้อมูลและรหัสผ่าน</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs leading-relaxed text-[var(--ink-muted)]">
+          <div className="rounded-2xl bg-[var(--canvas)] p-3.5">
+            <p className="font-medium text-[var(--ink)]">ตอนนี้ข้อความของฉันอยู่ที่ไหน?</p>
+            <p className="mt-1">
+              โหมดใจร้อนร้อนอยู่ในแท็บนี้เท่านั้น ส่วนโหมดใจค่อยค่อยเก็บตามโหมดที่คุณเลือกด้านบน (หรือเข้ารหัสส่งขึ้นบัญชีหากเข้าสู่ระบบอยู่)
+            </p>
+          </div>
+          <div className="rounded-2xl bg-[var(--canvas)] p-3.5">
+            <p className="font-medium text-[var(--ink)]">รีเฟรชหรือปิดเว็บแล้วอะไรจะหาย?</p>
+            <p className="mt-1">
+              ข้อความในโหมดใจร้อนร้อน ถังพัก และโหมด “ความจำชั่วคราว” จะหายทันที ส่วนข้อมูลที่เลือกเก็บในเครื่องหรือซิงค์บัญชีจะยังอยู่
+            </p>
+          </div>
+          <div className="rounded-2xl bg-[var(--canvas)] p-3.5">
+            <p className="font-medium text-[var(--ink)]">มีอะไรส่งขึ้นบัญชีหรือไม่?</p>
+            <p className="mt-1">
+              ถ้าไม่เข้าสู่ระบบจะไม่มีอะไรส่งขึ้นบัญชี หากเข้าสู่ระบบจะส่งเฉพาะข้อมูลโหมดใจค่อยค่อยแบบเข้ารหัส (ไม่ส่งข้อความห้องระบายหรือร่างข้อความ)
+            </p>
+          </div>
+          <div className="rounded-2xl bg-[var(--canvas)] p-3.5">
+            <p className="font-medium text-[var(--ink)]">กดลบแล้วลบจากที่ใดบ้าง?</p>
+            <p className="mt-1">
+              ปุ่มล้างข้อมูลในหน้านี้ลบเฉพาะข้อมูลในเครื่องนี้ ส่วนการลบข้อมูลบนบัญชีหรือลบบัญชีถาวรทำได้จากหน้า “จัดการบัญชี”
+            </p>
+          </div>
+          <div className="rounded-2xl bg-[var(--canvas)] p-3.5 sm:col-span-2">
+            <p className="font-medium text-[var(--ink)]">ลืมรหัสผ่านบัญชี กับ ลืมรหัสปลดล็อกข้อมูล ต่างกันอย่างไร?</p>
+            <p className="mt-1">
+              รหัสผ่านบัญชีใช้สำหรับเข้าสู่ระบบอีเมล (รีเซ็ตได้ผ่านระบบบัญชี) ส่วนรหัสปลดล็อกข้อมูลใช้ถอดรหัสข้อความที่เข้ารหัสในเครื่องหรือไฟล์สำรอง — หากใช้ Google เข้าสู่ระบบสองรหัสนี้จะแยกกัน และหากลืมรหัสปลดล็อกข้อมูลจะไม่สามารถเปิดอ่านข้อมูลที่เข้ารหัสไว้เดิมได้
+            </p>
+          </div>
+        </div>
       </section>
     </div>
   );
