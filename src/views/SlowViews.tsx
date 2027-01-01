@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { CloudSyncState } from '../components/AuthDialog';
 import { CloudMascot } from '../components/Mascots';
+import { SoftSelect } from '../components/SoftSelect';
 import { ThaiDatePicker } from '../components/ThaiDatePicker';
 import { TimerWidget } from '../components/TimerWidget';
 import {
@@ -529,35 +530,25 @@ export function SlowViews({
                 <label htmlFor="goal-category" className="mb-1.5 block text-sm font-medium text-[var(--ink)]">
                   หมวดหมู่
                 </label>
-                <select
+                <SoftSelect
                   id="goal-category"
+                  ariaLabel="หมวดหมู่"
                   value={goalCategory}
-                  onChange={(e) => setGoalCategory(e.target.value as GoalCategory)}
-                  className="w-full rounded-xl border border-[var(--line)] bg-[var(--canvas)] px-3.5 py-2.5 text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
-                >
-                  {CATEGORY_OPTIONS.map(([id, label]) => (
-                    <option key={id} value={id}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                  options={CATEGORY_OPTIONS.map(([value, label]) => ({ value, label }))}
+                  onChange={setGoalCategory}
+                />
               </div>
               <div>
                 <label htmlFor="goal-slot" className="mb-1.5 block text-sm font-medium text-[var(--ink)]">
                   ช่วงเวลาที่สะดวก
                 </label>
-                <select
+                <SoftSelect
                   id="goal-slot"
+                  ariaLabel="ช่วงเวลาที่สะดวก"
                   value={goalSlot}
-                  onChange={(e) => setGoalSlot(e.target.value as TimeSlot)}
-                  className="w-full rounded-xl border border-[var(--line)] bg-[var(--canvas)] px-3.5 py-2.5 text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
-                >
-                  {TIME_SLOT_OPTIONS.map(([id, label]) => (
-                    <option key={id} value={id}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                  options={TIME_SLOT_OPTIONS.map(([value, label]) => ({ value, label }))}
+                  onChange={setGoalSlot}
+                />
               </div>
             </div>
 
@@ -608,11 +599,12 @@ export function SlowViews({
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <select
-                      aria-label={`สถานะของ ${g.title}`}
+                    <SoftSelect
+                      ariaLabel={`สถานะของ ${g.title}`}
                       value={g.status}
-                      onChange={(e) => {
-                        const next = e.target.value as GoalStatus;
+                      compact
+                      options={STATUS_OPTIONS.map(([value, label]) => ({ value, label }))}
+                      onChange={(next) => {
                         onUpdateWorkspace((prev) => ({
                           ...prev,
                           goals: prev.goals.map((item) =>
@@ -620,14 +612,7 @@ export function SlowViews({
                           ),
                         }));
                       }}
-                      className="min-h-[38px] rounded-xl border border-[var(--line)] bg-[var(--canvas)] px-3 text-sm text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
-                    >
-                      {STATUS_OPTIONS.map(([id, label]) => (
-                        <option key={id} value={id}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
+                    />
                     {g.status === 'postponed' && (
                       <button
                         type="button"
@@ -727,18 +712,13 @@ export function SlowViews({
               <label htmlFor="rest-activity" className="mb-1.5 block text-sm font-medium text-[var(--ink)]">
                 อยากพักแบบไหน
               </label>
-              <select
+              <SoftSelect
                 id="rest-activity"
+                ariaLabel="อยากพักแบบไหน"
                 value={restActivity}
-                onChange={(e) => setRestActivity(e.target.value)}
-                className="w-full rounded-xl border border-[var(--line)] bg-[var(--canvas)] px-3.5 py-2.5 text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
-              >
-                {REST_ACTIVITIES.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.label}
-                  </option>
-                ))}
-              </select>
+                options={REST_ACTIVITIES.map((a) => ({ value: a.id, label: a.label }))}
+                onChange={setRestActivity}
+              />
               <p className="type-meta mt-1.5">{selectedActivity.hint}</p>
             </div>
 
