@@ -24,21 +24,13 @@ const VALID_STATUSES: ReadonlySet<string> = new Set([
   'postponed',
 ]);
 
-const VALID_CATEGORIES: ReadonlySet<string> = new Set([
-  'personal',
-  'study',
-  'work',
-  'health',
-  'relationship',
-  'other',
-]);
+const MAX_CUSTOM_OPTION_LEN = 60;
 
-const VALID_TIME_SLOTS: ReadonlySet<string> = new Set([
-  'flexible',
-  'morning',
-  'afternoon',
-  'evening',
-]);
+function sanitizeOptionLabel(value: unknown, fallback: string): string {
+  if (typeof value !== 'string') return fallback;
+  const trimmed = value.trim().slice(0, MAX_CUSTOM_OPTION_LEN);
+  return trimmed.length > 0 ? trimmed : fallback;
+}
 
 export function createEmptyWorkspace(): SlowWorkspace {
   return {
@@ -87,12 +79,8 @@ export function sanitizeWorkspace(input: unknown): SlowWorkspace {
             typeof g.plannedDate === 'string' && isValidDateKey(g.plannedDate)
               ? g.plannedDate
               : '',
-          category: VALID_CATEGORIES.has(String(g.category))
-            ? (g.category as GoalCategory)
-            : 'personal',
-          timeSlot: VALID_TIME_SLOTS.has(String(g.timeSlot))
-            ? (g.timeSlot as TimeSlot)
-            : 'flexible',
+          category: sanitizeOptionLabel(g.category, 'personal') as GoalCategory,
+          timeSlot: sanitizeOptionLabel(g.timeSlot, 'flexible') as TimeSlot,
           status: VALID_STATUSES.has(String(g.status))
             ? (g.status as GoalStatus)
             : 'planned',
@@ -158,7 +146,7 @@ export function sanitizeWorkspace(input: unknown): SlowWorkspace {
           id: typeof r.id === 'string' && r.id ? r.id : createId('rest'),
           dateKey:
             typeof r.dateKey === 'string' && isValidDateKey(r.dateKey) ? r.dateKey : '',
-          activity: typeof r.activity === 'string' ? r.activity : 'breathe',
+          activity: sanitizeOptionLabel(r.activity, 'breathe'),
           durationSec: Math.max(0, Math.min(36000, Number(r.durationSec) || 0)),
           feelingAfter: typeof r.feelingAfter === 'string' ? r.feelingAfter : 'same',
           note: typeof r.note === 'string' ? r.note.slice(0, 400) : '',
@@ -247,7 +235,7 @@ export function buildHistoryEvents(
 
   for (const r of ws.restLogs) {
     if (!inRange(r.dateKey)) continue;
-    const act = REST_ACTIVITIES.find((a) => a.id === r.activity)?.label ?? 'พักผ่อน';
+    const act = REST_ACTIVITIES.find((a) => a.id === r.activity)?.label ?? (r.activity || 'พักผ่อน');
     const feel = REST_FEELINGS.find(([id]) => id === r.feelingAfter)?.[1] ?? r.feelingAfter;
     const mins = Math.max(1, Math.round(r.durationSec / 60));
     events.push({

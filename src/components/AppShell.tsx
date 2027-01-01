@@ -62,7 +62,7 @@ export function AppShell({
 
       {/* Single-row compact sticky header (56px mobile / 64px desktop) */}
       <header className="sticky top-0 z-30 h-14 sm:h-16 border-b border-[var(--line)] bg-[var(--canvas)]/90 backdrop-blur-md no-print">
-        <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-full max-w-[75rem] items-center justify-between gap-4 px-4 sm:px-6">
           {/* Zone 1: Clean single-line wordmark */}
           <a
             href="#choose"
@@ -163,8 +163,8 @@ export function AppShell({
       <div
         className={`relative z-10 mx-auto w-full flex-1 px-4 sm:px-6 ${
           isNeutral
-            ? 'max-w-[980px] py-8 sm:py-12'
-            : 'max-w-[1200px] py-4 sm:py-7 lg:grid lg:grid-cols-[216px_minmax(0,1fr)] lg:gap-8'
+            ? 'max-w-[61.25rem] py-8 sm:py-12'
+            : 'max-w-[75rem] py-4 sm:py-7 lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-8'
         }`}
       >
         {!isNeutral && (
@@ -182,7 +182,7 @@ export function AppShell({
                     type="button"
                     onClick={() => onNavigate(tool.id)}
                     aria-current={active ? 'page' : undefined}
-                    className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                       active
                         ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
                         : 'border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[var(--surface-soft)]'
@@ -213,7 +213,7 @@ export function AppShell({
                         type="button"
                         onClick={() => onNavigate(tool.id)}
                         aria-current={active ? 'page' : undefined}
-                        className={`flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        className={`flex min-h-[2.625rem] w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
                           active
                             ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
                             : 'text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]'
@@ -238,7 +238,7 @@ export function AppShell({
                   type="button"
                   onClick={() => onNavigate(mode === 'hot' ? 'hot-trash' : 'slow-data')}
                   aria-current={route === 'hot-trash' || route === 'slow-data' ? 'page' : undefined}
-                  className={`mt-3 flex min-h-[38px] w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-medium transition-colors cursor-pointer ${
+                  className={`mt-3 flex min-h-[2.375rem] w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-medium transition-colors cursor-pointer ${
                     route === 'hot-trash' || route === 'slow-data'
                       ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
                       : 'text-[var(--ink-subtle)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]'
@@ -262,7 +262,7 @@ export function AppShell({
 
       {/* Quiet minimal footer */}
       <footer className="relative z-10 border-t border-[var(--line)] py-6 no-print">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6 text-xs text-[var(--ink-subtle)]">
+        <div className="mx-auto flex max-w-[75rem] flex-wrap items-center justify-between gap-3 px-4 sm:px-6 text-xs text-[var(--ink-subtle)]">
           <span>ใจเย็นเย็น · เครื่องมือดูแลใจในชีวิตประจำวัน ไม่ใช่บริการทางการแพทย์หรือการวินิจฉัย</span>
           <div className="flex flex-wrap items-center gap-5">
             <button

@@ -50,3 +50,37 @@ test('roundtrips SlowWorkspace through exact jaiyenyen-studio v1 cloud schema', 
 test('rejects cloud payload from another app', () => {
   assert.throws(() => fromCloudPayload({ app: 'other-app', schemaVersion: 1, data: {} }));
 });
+
+test('roundtrips custom category, timeSlot, and rest activity through cloud payload', () => {
+  const ws = createEmptyWorkspace();
+  ws.goals.push({
+    id: 'g-custom',
+    title: 'จัดโต๊ะทำงาน',
+    plannedDate: '2026-12-21',
+    category: 'งานบ้าน',
+    timeSlot: '20:00 น.',
+    status: 'planned',
+    note: '',
+    updatedAt: 1000,
+  });
+  ws.restLogs.push({
+    id: 'r-custom',
+    dateKey: '2026-12-21',
+    activity: 'ฟังเพลงเบาๆ',
+    durationSec: 180,
+    feelingAfter: 'better',
+    note: '',
+    createdAt: 2000,
+  });
+
+  const payload = toCloudPayload(ws);
+  assert.equal(payload.data.goals[0].category, 'งานบ้าน');
+  assert.equal(payload.data.goals[0].timeSlot, '20:00 น.');
+  assert.equal(payload.data.restLogs[0].activityTitle, 'ฟังเพลงเบาๆ');
+
+  const restored = fromCloudPayload(payload);
+  assert.equal(restored.goals[0].category, 'งานบ้าน');
+  assert.equal(restored.goals[0].timeSlot, '20:00 น.');
+  assert.equal(restored.restLogs[0].activity, 'ฟังเพลงเบาๆ');
+});
+

@@ -67,3 +67,42 @@ test('day summary and history events reflect workspace mutations', () => {
   assert.equal(history[0].kind, 'goal');
   assert.equal(history[0].statusLabel, 'ได้ลองบางส่วน');
 });
+
+test('sanitizeWorkspace and buildHistoryEvents preserve custom option strings', () => {
+  const clean = sanitizeWorkspace({
+    goals: [
+      {
+        id: 'g-custom',
+        title: 'กวาดห้อง',
+        plannedDate: '2026-12-21',
+        status: 'planned',
+        category: '  งานบ้าน  ',
+        timeSlot: 'ก่อนนอน',
+        note: '',
+      },
+    ],
+    checkIns: {},
+    journals: {},
+    remembered: [],
+    restLogs: [
+      {
+        id: 'r-custom',
+        dateKey: '2026-12-21',
+        activity: '  จิบน้ำอุ่น  ',
+        durationSec: 120,
+        feelingAfter: 'better',
+        note: '',
+        createdAt: 500,
+      },
+    ],
+  });
+
+  assert.equal(clean.goals[0].category, 'งานบ้าน');
+  assert.equal(clean.goals[0].timeSlot, 'ก่อนนอน');
+  assert.equal(clean.restLogs[0].activity, 'จิบน้ำอุ่น');
+
+  const history = buildHistoryEvents(clean, '2026-12-21', '2026-12-21');
+  const restEvent = history.find((e) => e.kind === 'rest');
+  assert.equal(restEvent?.title, 'จิบน้ำอุ่น (2 นาที)');
+});
+

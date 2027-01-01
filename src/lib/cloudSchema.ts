@@ -20,20 +20,13 @@ const VALID_STATUSES: ReadonlySet<string> = new Set([
   'skipped',
   'postponed',
 ]);
-const VALID_CATEGORIES: ReadonlySet<string> = new Set([
-  'personal',
-  'study',
-  'work',
-  'health',
-  'relationship',
-  'other',
-]);
-const VALID_TIME_SLOTS: ReadonlySet<string> = new Set([
-  'flexible',
-  'morning',
-  'afternoon',
-  'evening',
-]);
+const MAX_CUSTOM_OPTION_LEN = 60;
+
+function sanitizeOptionLabel(value: unknown, fallback: string): string {
+  if (typeof value !== 'string') return fallback;
+  const trimmed = value.trim().slice(0, MAX_CUSTOM_OPTION_LEN);
+  return trimmed.length > 0 ? trimmed : fallback;
+}
 
 /** Convert internal SlowWorkspace into the exact jaiyenyen-studio v1 payload expected by the existing Supabase DB */
 export function toCloudPayload(ws: SlowWorkspace) {
@@ -143,12 +136,8 @@ export function fromCloudPayload(raw: unknown): SlowWorkspace {
           id: typeof g.id === 'string' && g.id ? g.id : createId('goal'),
           title,
           plannedDate,
-          category: VALID_CATEGORIES.has(String(g.category))
-            ? (g.category as GoalCategory)
-            : 'personal',
-          timeSlot: VALID_TIME_SLOTS.has(String(g.timeSlot))
-            ? (g.timeSlot as TimeSlot)
-            : 'flexible',
+          category: sanitizeOptionLabel(g.category, 'personal') as GoalCategory,
+          timeSlot: sanitizeOptionLabel(g.timeSlot, 'flexible') as TimeSlot,
           status: VALID_STATUSES.has(String(g.status))
             ? (g.status as GoalStatus)
             : 'planned',

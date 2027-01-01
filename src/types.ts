@@ -27,9 +27,10 @@ export type GoalCategory =
   | 'work'
   | 'health'
   | 'relationship'
-  | 'other';
+  | 'other'
+  | (string & {});
 
-export type TimeSlot = 'flexible' | 'morning' | 'afternoon' | 'evening';
+export type TimeSlot = 'flexible' | 'morning' | 'afternoon' | 'evening' | (string & {});
 
 export type StorageMode = 'memory' | 'encrypted' | 'local';
 
