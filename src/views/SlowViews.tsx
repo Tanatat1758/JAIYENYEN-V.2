@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Bookmark,
   Check,
@@ -128,6 +128,14 @@ export function SlowViews({
   const [energyNote, setEnergyNote] = useState(currentCheckIn?.note ?? '');
   const [energySavedFlash, setEnergySavedFlash] = useState(false);
   const [energyError, setEnergyError] = useState('');
+  const energyFlashTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (energyFlashTimerRef.current !== null) {
+        window.clearTimeout(energyFlashTimerRef.current);
+      }
+    };
+  }, []);
   useEffect(() => {
     setEnergyNote(workspace.checkIns[selectedDate]?.note ?? '');
     setEnergyError('');
@@ -237,9 +245,15 @@ export function SlowViews({
   };
 
   const flashEnergySaved = () => {
+    if (energyFlashTimerRef.current !== null) {
+      window.clearTimeout(energyFlashTimerRef.current);
+    }
     setEnergySavedFlash(true);
     setEnergyError('');
-    window.setTimeout(() => setEnergySavedFlash(false), 1800);
+    energyFlashTimerRef.current = window.setTimeout(() => {
+      setEnergySavedFlash(false);
+      energyFlashTimerRef.current = null;
+    }, 1800);
   };
 
   if (route === 'slow-overview') {
@@ -324,7 +338,7 @@ export function SlowViews({
                     }`}
                   >
                     <span className="text-lg font-semibold leading-none tabular-nums">{lvl}</span>
-                    <span className="mt-2 text-[12px] leading-snug">{ENERGY_LABELS[lvl - 1]}</span>
+                    <span className="mt-2 text-xs leading-snug">{ENERGY_LABELS[lvl - 1]}</span>
                   </button>
                 );
               })}
@@ -588,7 +602,9 @@ export function SlowViews({
             </div>
           ) : (
             dayGoals.map((g) => {
-              const catLabel = CATEGORY_OPTIONS.find(([id]) => id === g.category)?.[1] ?? g.category;
+              const catLabel =
+                CATEGORY_OPTIONS.find(([id]) => id === g.category)?.[1] ??
+                (g.category === 'other' ? 'เรื่องทั่วไป' : g.category);
               const slotLabel = TIME_SLOT_OPTIONS.find(([id]) => id === g.timeSlot)?.[1] ?? g.timeSlot;
               return (
                 <article

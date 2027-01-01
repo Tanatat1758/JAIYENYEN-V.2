@@ -410,7 +410,7 @@ export function AuthDialog({
                       <button
                         type="submit"
                         disabled={busy || !unlockPass}
-                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] disabled:opacity-50 cursor-pointer"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] disabled:opacity-50 cursor-pointer"
                       >
                         <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
                         {busy
@@ -423,7 +423,7 @@ export function AuthDialog({
                         <button
                           type="button"
                           onClick={() => setConfirmResetVault(true)}
-                          className="min-h-[40px] rounded-xl border border-[var(--line)] px-3.5 text-xs text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] cursor-pointer"
+                          className="min-h-10 rounded-xl border border-[var(--line)] px-3.5 text-xs text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] cursor-pointer"
                         >
                           จำรหัสผ่านเดิมไม่ได้
                         </button>
@@ -432,7 +432,7 @@ export function AuthDialog({
                           type="button"
                           disabled={busy}
                           onClick={handleResetVault}
-                          className="min-h-[40px] rounded-xl bg-[var(--danger)] px-3.5 text-xs font-medium text-[var(--danger-fg)] cursor-pointer"
+                          className="min-h-10 rounded-xl bg-[var(--danger)] px-3.5 text-xs font-medium text-[var(--danger-fg)] cursor-pointer"
                         >
                           ยืนยันล้างข้อมูลเก่าในบัญชี
                         </button>
@@ -447,7 +447,7 @@ export function AuthDialog({
                   type="button"
                   disabled={busy}
                   onClick={handleSignOut}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--line)] px-4 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)] cursor-pointer"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--line)] px-4 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)] cursor-pointer"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   ออกจากระบบ
@@ -458,7 +458,7 @@ export function AuthDialog({
                     type="button"
                     disabled={busy}
                     onClick={() => setConfirmDelete(true)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-[var(--danger)] hover:bg-[var(--danger-soft)] cursor-pointer"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-[var(--danger)] hover:bg-[var(--danger-soft)] cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     ลบบัญชีถาวร
@@ -476,7 +476,7 @@ export function AuthDialog({
                       type="button"
                       disabled={busy}
                       onClick={handleDeleteAccount}
-                      className="min-h-[36px] rounded-xl bg-[var(--danger)] px-3 text-xs font-medium text-[var(--danger-fg)] cursor-pointer"
+                      className="min-h-9 rounded-xl bg-[var(--danger)] px-3 text-xs font-medium text-[var(--danger-fg)] cursor-pointer"
                     >
                       {busy ? 'กำลังลบ...' : 'ยืนยันลบบัญชี'}
                     </button>
@@ -508,7 +508,7 @@ export function AuthDialog({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="w-full min-h-[44px] rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-55 cursor-pointer"
+                    className="w-full min-h-11 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-55 cursor-pointer"
                   >
                     {busy ? 'กำลังส่งลิงก์...' : 'ส่งลิงก์ตั้งรหัสผ่านใหม่'}
                   </button>
@@ -519,7 +519,7 @@ export function AuthDialog({
                       setErrorMsg('');
                       setInfoMsg('');
                     }}
-                    className="w-full min-h-[38px] text-xs font-medium text-[var(--ink-muted)] hover:underline cursor-pointer"
+                    className="w-full min-h-[2.375rem] text-xs font-medium text-[var(--ink-muted)] hover:underline cursor-pointer"
                   >
                     กลับไปหน้าเข้าสู่ระบบ
                   </button>
@@ -534,7 +534,7 @@ export function AuthDialog({
                         setErrorMsg('');
                         setInfoMsg('');
                       }}
-                      className={`min-h-[38px] rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                      className={`min-h-[2.375rem] rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                         tab === 'login'
                           ? 'bg-[var(--surface)] text-[var(--ink)] shadow-sm'
                           : 'text-[var(--ink-muted)]'
@@ -549,7 +549,7 @@ export function AuthDialog({
                         setErrorMsg('');
                         setInfoMsg('');
                       }}
-                      className={`min-h-[38px] rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                      className={`min-h-[2.375rem] rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                         tab === 'register'
                           ? 'bg-[var(--surface)] text-[var(--ink)] shadow-sm'
                           : 'text-[var(--ink-muted)]'
@@ -645,7 +645,7 @@ export function AuthDialog({
                     <button
                       type="submit"
                       disabled={busy}
-                      className="w-full min-h-[44px] rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-55 cursor-pointer"
+                      className="w-full min-h-11 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-55 cursor-pointer"
                     >
                       {busy
                         ? 'กำลังดำเนินการ...'
@@ -667,7 +667,7 @@ export function AuthDialog({
                       type="button"
                       disabled={busy}
                       onClick={handleGoogleSignIn}
-                      className="flex w-full min-h-[44px] items-center justify-center gap-2.5 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--surface-soft)] disabled:opacity-55 cursor-pointer"
+                      className="flex w-full min-h-11 items-center justify-center gap-2.5 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--surface-soft)] disabled:opacity-55 cursor-pointer"
                     >
                       <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                         <path
@@ -698,7 +698,7 @@ export function AuthDialog({
                           href={typeof window !== 'undefined' ? window.location.href : '#'}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[38px] items-center justify-center rounded-lg bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                          className="inline-flex min-h-[2.375rem] items-center justify-center rounded-lg bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
                         >
                           เปิดหน้าเว็บในแท็บใหม่
                         </a>

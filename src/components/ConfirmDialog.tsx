@@ -63,14 +63,14 @@ export function ConfirmDialog({ options, onResolve }: ConfirmDialogProps) {
             <button
               type="button"
               onClick={() => onResolve(false)}
-              className="min-h-[42px] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-soft)] cursor-pointer"
+              className="min-h-[2.625rem] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-soft)] cursor-pointer"
             >
               {options.cancelLabel ?? 'ยกเลิก'}
             </button>
             <button
               type="button"
               onClick={() => onResolve(true)}
-              className={`min-h-[42px] rounded-xl px-5 text-sm font-medium transition-colors cursor-pointer ${
+              className={`min-h-[2.625rem] rounded-xl px-5 text-sm font-medium transition-colors cursor-pointer ${
                 options.danger
                   ? 'bg-[var(--danger)] text-[var(--danger-fg)] hover:opacity-90'
                   : 'bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]'

@@ -27,7 +27,6 @@ export type GoalCategory =
   | 'work'
   | 'health'
   | 'relationship'
-  | 'other'
   | (string & {});
 
 export type TimeSlot = 'flexible' | 'morning' | 'afternoon' | 'evening' | (string & {});

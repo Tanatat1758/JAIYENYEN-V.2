@@ -39,7 +39,7 @@ export function TimerWidget({
               type="button"
               onClick={() => onSelectDuration(p.sec)}
               aria-pressed={active}
-              className={`min-h-[40px] rounded-xl px-4 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              className={`min-h-10 rounded-xl px-4 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 active
                   ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
                   : 'border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]'
@@ -108,7 +108,7 @@ export function TimerWidget({
         <button
           type="button"
           onClick={onToggle}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-6 text-sm font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent)] px-6 text-sm font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
         >
           {timer.status === 'running' ? (
             <>
@@ -132,7 +132,7 @@ export function TimerWidget({
           type="button"
           onClick={onReset}
           aria-label="ตั้งเวลาใหม่"
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-soft)] hover:text-[var(--ink)] cursor-pointer whitespace-nowrap"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-soft)] hover:text-[var(--ink)] cursor-pointer whitespace-nowrap"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
           ตั้งใหม่

@@ -198,7 +198,6 @@ export const CATEGORY_OPTIONS: readonly [GoalCategory, string][] = [
   ['work', 'งาน'],
   ['health', 'ดูแลตัวเอง'],
   ['relationship', 'ความสัมพันธ์'],
-  ['other', 'อื่นๆ'],
 ];
 
 export const TIME_SLOT_OPTIONS: readonly [TimeSlot, string][] = [

@@ -113,7 +113,7 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    font-size: 15.68px;
+    font-size: 14.11px;
     color-scheme: light;
     background-color: var(--canvas);
     color: var(--ink);
@@ -128,7 +128,7 @@
   }
 
   html[data-large-text="true"] {
-    font-size: 16.46px;
+    font-size: 14.81px;
   }
 
   body {

@@ -21,6 +21,8 @@ interface SoftSelectProps<T extends string> {
   maxCustomLength?: number;
 }
 
+const TAP_MOVE_THRESHOLD_PX = 10;
+
 /** Theme-matched custom dropdown that slides down gently beneath the trigger */
 export function SoftSelect<T extends string>({
   id,
@@ -42,6 +44,12 @@ export function SoftSelect<T extends string>({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const customInputRef = useRef<HTMLInputElement>(null);
   const customDraftRef = useRef(customDraft);
+  const pointerStartRef = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+    outside: boolean;
+  } | null>(null);
   const listboxId = useId();
 
   customDraftRef.current = customDraft;
@@ -70,47 +78,97 @@ export function SoftSelect<T extends string>({
     }
   };
 
+  // Close only on genuine outside tap (ignore touch drag / scroll gestures)
   useEffect(() => {
     if (!open) return;
-    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+    pointerStartRef.current = null;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      const outside = Boolean(containerRef.current && !containerRef.current.contains(e.target as Node));
+      pointerStartRef.current = {
+        pointerId: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        outside,
+      };
+    };
+
+    const handlePointerUp = (e: PointerEvent) => {
+      const start = pointerStartRef.current;
+      pointerStartRef.current = null;
+      if (!start || start.pointerId !== e.pointerId || !start.outside) return;
+      const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+      if (moved < TAP_MOVE_THRESHOLD_PX) {
         setOpen(false);
       }
     };
+
+    const handlePointerCancel = () => {
+      pointerStartRef.current = null;
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpen(false);
         triggerRef.current?.focus();
       }
     };
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('touchstart', handlePointerDown);
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('pointerup', handlePointerUp);
+    document.addEventListener('pointercancel', handlePointerCancel);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('pointerup', handlePointerUp);
+      document.removeEventListener('pointercancel', handlePointerCancel);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [open]);
 
+  // Same tap-only detection while typing a custom option so scrolling doesn't close the input
   useEffect(() => {
     if (!isTypingCustom) return;
+    pointerStartRef.current = null;
     customInputRef.current?.focus();
     customInputRef.current?.select();
-    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+
+    const handlePointerDown = (e: PointerEvent) => {
+      const outside = Boolean(containerRef.current && !containerRef.current.contains(e.target as Node));
+      pointerStartRef.current = {
+        pointerId: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        outside,
+      };
+    };
+
+    const handlePointerUp = (e: PointerEvent) => {
+      const start = pointerStartRef.current;
+      pointerStartRef.current = null;
+      if (!start || start.pointerId !== e.pointerId || !start.outside) return;
+      const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+      if (moved < TAP_MOVE_THRESHOLD_PX) {
         commitCustomValue(customDraftRef.current, false);
       }
     };
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('touchstart', handlePointerDown);
+
+    const handlePointerCancel = () => {
+      pointerStartRef.current = null;
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('pointerup', handlePointerUp);
+    document.addEventListener('pointercancel', handlePointerCancel);
     return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('pointerup', handlePointerUp);
+      document.removeEventListener('pointercancel', handlePointerCancel);
     };
   }, [isTypingCustom]);
 
   const handleTriggerKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (options.length === 0) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!open) {
@@ -119,9 +177,13 @@ export function SoftSelect<T extends string>({
       }
       const idx = options.findIndex((o) => o.value === value);
       const nextIdx =
-        e.key === 'ArrowDown'
-          ? (idx + 1) % options.length
-          : (idx - 1 + options.length) % options.length;
+        idx < 0
+          ? e.key === 'ArrowDown'
+            ? 0
+            : options.length - 1
+          : e.key === 'ArrowDown'
+            ? (idx + 1) % options.length
+            : (idx - 1 + options.length) % options.length;
       onChange(options[nextIdx].value);
     }
   };
@@ -204,7 +266,7 @@ export function SoftSelect<T extends string>({
           id={listboxId}
           role="listbox"
           aria-label={ariaLabel}
-          className="animate-select-down absolute left-0 right-0 top-full z-40 mt-1.5 min-w-[10.5rem] overflow-hidden rounded-2xl border border-[var(--line-strong)] bg-[var(--surface)] p-1.5 shadow-[0_12px_32px_rgba(18,28,40,0.12)]"
+          className="animate-select-down absolute left-0 right-0 top-full z-40 mt-1.5 max-h-[16rem] min-w-[10.5rem] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--line-strong)] bg-[var(--surface)] p-1.5 shadow-[0_12px_32px_rgba(18,28,40,0.12)]"
         >
           {options.map((opt) => {
             const isSelected = !isCustomValue && opt.value === value;

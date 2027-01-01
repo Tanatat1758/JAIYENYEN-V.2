@@ -75,7 +75,7 @@ export function UtilityViews({
           <button
             type="button"
             onClick={() => onNavigate('choose')}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] cursor-pointer"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             กลับหน้าหลัก
@@ -145,7 +145,7 @@ export function UtilityViews({
               type="button"
               id="settings-account-btn"
               onClick={onOpenAuth}
-              className="min-h-[42px] shrink-0 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--surface-soft)] cursor-pointer whitespace-nowrap"
+              className="min-h-[2.625rem] shrink-0 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--surface-soft)] cursor-pointer whitespace-nowrap"
             >
               {accountLabel
                 ? cloudState === 'locked'
@@ -197,7 +197,7 @@ export function UtilityViews({
           <button
             type="button"
             onClick={onClearHot}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--line)] px-4 text-sm font-medium text-[var(--danger)] hover:bg-[var(--danger-soft)] cursor-pointer"
+            className="inline-flex min-h-[2.625rem] items-center gap-1.5 rounded-xl border border-[var(--line)] px-4 text-sm font-medium text-[var(--danger)] hover:bg-[var(--danger-soft)] cursor-pointer"
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
             ล้างตอนนี้
@@ -220,7 +220,7 @@ export function UtilityViews({
           <button
             type="button"
             onClick={() => onNavigate('choose')}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] cursor-pointer"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             กลับหน้าหลัก
@@ -238,7 +238,7 @@ export function UtilityViews({
             </div>
             <a
               href="tel:1323"
-              className="mt-6 inline-flex min-h-[46px] w-fit items-center gap-2 rounded-xl bg-[var(--accent)] px-6 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              className="mt-6 inline-flex min-h-[2.875rem] w-fit items-center gap-2 rounded-xl bg-[var(--accent)] px-6 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
             >
               <Phone className="h-4 w-4" aria-hidden="true" />
               โทร 1323
@@ -255,7 +255,7 @@ export function UtilityViews({
             </div>
             <a
               href="tel:1669"
-              className="mt-6 inline-flex min-h-[46px] w-fit items-center gap-2 rounded-xl bg-[var(--danger)] px-6 text-sm font-medium text-[var(--danger-fg)] hover:opacity-90"
+              className="mt-6 inline-flex min-h-[2.875rem] w-fit items-center gap-2 rounded-xl bg-[var(--danger)] px-6 text-sm font-medium text-[var(--danger-fg)] hover:opacity-90"
             >
               <Phone className="h-4 w-4" aria-hidden="true" />
               โทร 1669
@@ -284,7 +284,7 @@ export function UtilityViews({
         <button
           type="button"
           onClick={() => onNavigate('choose')}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] cursor-pointer"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           กลับหน้าหลัก

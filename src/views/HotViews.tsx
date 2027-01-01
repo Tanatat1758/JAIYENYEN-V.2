@@ -134,7 +134,7 @@ function IntensityCheckCard({
                   type="button"
                   onClick={() => onChangeBefore(n)}
                   aria-pressed={active}
-                  className={`min-h-[36px] rounded-lg text-xs font-medium tabular-nums transition-colors cursor-pointer ${
+                  className={`min-h-9 rounded-lg text-xs font-medium tabular-nums transition-colors cursor-pointer ${
                     active
                       ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
                       : 'border border-[var(--line)] bg-[var(--canvas)] text-[var(--ink-muted)] hover:bg-[var(--surface-soft)]'
@@ -167,7 +167,7 @@ function IntensityCheckCard({
                   type="button"
                   onClick={() => onChangeAfter(n)}
                   aria-pressed={active}
-                  className={`min-h-[36px] rounded-lg text-xs font-medium tabular-nums transition-colors cursor-pointer ${
+                  className={`min-h-9 rounded-lg text-xs font-medium tabular-nums transition-colors cursor-pointer ${
                     active
                       ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
                       : 'border border-[var(--line)] bg-[var(--canvas)] text-[var(--ink-muted)] hover:bg-[var(--surface-soft)]'
@@ -201,7 +201,7 @@ function IntensityCheckCard({
                 <button
                   type="button"
                   onClick={() => onNavigate('hot-pause')}
-                  className="min-h-[34px] rounded-xl bg-[var(--surface)] border border-[var(--line)] px-3.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--canvas)] cursor-pointer whitespace-nowrap"
+                  className="min-h-[2.125rem] rounded-xl bg-[var(--surface)] border border-[var(--line)] px-3.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--canvas)] cursor-pointer whitespace-nowrap"
                 >
                   ลองพักหายใจสักครู่
                 </button>
@@ -209,7 +209,7 @@ function IntensityCheckCard({
               <button
                 type="button"
                 onClick={() => onNavigate('hot-pop')}
-                className="min-h-[34px] rounded-xl bg-[var(--surface)] border border-[var(--line)] px-3.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--canvas)] cursor-pointer whitespace-nowrap"
+                className="min-h-[2.125rem] rounded-xl bg-[var(--surface)] border border-[var(--line)] px-3.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--canvas)] cursor-pointer whitespace-nowrap"
               >
                 เปลี่ยนไปกดฟองสบู่
               </button>
@@ -217,7 +217,7 @@ function IntensityCheckCard({
                 <button
                   type="button"
                   onClick={() => onNavigate('help')}
-                  className="min-h-[34px] rounded-xl bg-[var(--accent)] px-3.5 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
+                  className="min-h-[2.125rem] rounded-xl bg-[var(--accent)] px-3.5 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
                 >
                   ดูช่องทางช่วยเหลือ (1323)
                 </button>
@@ -267,7 +267,7 @@ function BreathingGuidePanel() {
         type="button"
         onClick={() => setEnabled((v) => !v)}
         aria-pressed={enabled}
-        className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 text-xs font-medium transition-colors cursor-pointer ${
+        className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-xs font-medium transition-colors cursor-pointer ${
           enabled
             ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
             : 'border border-[var(--line)] bg-[var(--canvas)] text-[var(--ink-muted)] hover:bg-[var(--surface-soft)]'
@@ -431,7 +431,7 @@ function OptionalRatingSlider({
         <button
           type="button"
           onClick={() => onChange(defaultValue)}
-          className="min-h-[36px] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--accent-ink)] hover:bg-[var(--surface-soft)] cursor-pointer whitespace-nowrap"
+          className="min-h-9 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--accent-ink)] hover:bg-[var(--surface-soft)] cursor-pointer whitespace-nowrap"
         >
           {buttonLabel}
         </button>
@@ -516,12 +516,12 @@ export function HotViews({
     }
   }, [session.ventText, ventStartedAt]);
 
+  const hasEnoughVentText = session.ventText.trim().length >= 40;
   useEffect(() => {
-    if (route !== 'hot-vent' || ventStartedAt === null || ventNudgeDismissed) return;
-    if (session.ventText.trim().length < 40) return;
+    if (route !== 'hot-vent' || ventStartedAt === null || ventNudgeDismissed || !hasEnoughVentText) return;
     const id = window.setInterval(() => setVentNow(Date.now()), 10_000);
     return () => window.clearInterval(id);
-  }, [route, ventStartedAt, ventNudgeDismissed, session.ventText]);
+  }, [route, ventStartedAt, ventNudgeDismissed, hasEnoughVentText]);
 
   useEffect(() => {
     if (!draftCooldownEnd) return;
@@ -613,7 +613,7 @@ export function HotViews({
                 <button
                   type="button"
                   onClick={() => onNavigate('hot-pause')}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
                 >
                   <Play className="h-4 w-4" aria-hidden="true" />
                   เริ่มพักสั้นๆ (1 นาที)
@@ -621,7 +621,7 @@ export function HotViews({
                 <button
                   type="button"
                   onClick={() => onNavigate('hot-vent')}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--surface-soft)] cursor-pointer whitespace-nowrap"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--surface-soft)] cursor-pointer whitespace-nowrap"
                 >
                   ไปห้องระบาย
                 </button>
@@ -724,7 +724,7 @@ export function HotViews({
               type="button"
               onClick={resetBoard}
               disabled={poppedCount === 0}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-soft)] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+              className="inline-flex min-h-[2.375rem] items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-soft)] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               เติมฟองใหม่
@@ -783,14 +783,14 @@ export function HotViews({
                 <button
                   type="button"
                   onClick={() => onNavigate('hot-pause')}
-                  className="min-h-[38px] rounded-xl bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] cursor-pointer whitespace-nowrap"
+                  className="min-h-[2.375rem] rounded-xl bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] cursor-pointer whitespace-nowrap"
                 >
                   ไปพักหายใจต่อ
                 </button>
                 <button
                   type="button"
                   onClick={resetBoard}
-                  className="min-h-[38px] rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-4 text-xs font-medium text-[var(--ink)] cursor-pointer whitespace-nowrap"
+                  className="min-h-[2.375rem] rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-4 text-xs font-medium text-[var(--ink)] cursor-pointer whitespace-nowrap"
                 >
                   เติมฟองอีกรอบ
                 </button>
@@ -858,7 +858,7 @@ export function HotViews({
                 type="button"
                 onClick={handleClear}
                 disabled={!session.ventText.trim()}
-                className="min-h-[42px] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-soft)] disabled:opacity-45 cursor-pointer"
+                className="min-h-[2.625rem] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-soft)] disabled:opacity-45 cursor-pointer"
               >
                 ล้างทิ้งเลย
               </button>
@@ -866,7 +866,7 @@ export function HotViews({
                 type="button"
                 onClick={handleTrash}
                 disabled={!session.ventText.trim()}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-45 cursor-pointer whitespace-nowrap"
+                className="inline-flex min-h-[2.625rem] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-45 cursor-pointer whitespace-nowrap"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
                 วางลงถังพักข้อความ
@@ -886,14 +886,14 @@ export function HotViews({
                 <button
                   type="button"
                   onClick={() => onNavigate('hot-pause')}
-                  className="min-h-[38px] rounded-xl bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
+                  className="min-h-[2.375rem] rounded-xl bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
                 >
                   พักสักครู่
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('hot-reflect')}
-                  className="min-h-[38px] rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-4 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)] cursor-pointer whitespace-nowrap"
+                  className="min-h-[2.375rem] rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-4 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)] cursor-pointer whitespace-nowrap"
                 >
                   ไปเข้าใจตัวเอง
                 </button>
@@ -1053,7 +1053,7 @@ export function HotViews({
               type="button"
               onClick={() => toggleReflectMode(true)}
               aria-pressed={reflectShortMode}
-              className={`min-h-[34px] rounded-lg px-3 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              className={`min-h-[2.125rem] rounded-lg px-3 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 reflectShortMode
                   ? 'bg-[var(--surface)] text-[var(--ink)] shadow-sm'
                   : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
@@ -1065,7 +1065,7 @@ export function HotViews({
               type="button"
               onClick={() => toggleReflectMode(false)}
               aria-pressed={!reflectShortMode}
-              className={`min-h-[34px] rounded-lg px-3 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              className={`min-h-[2.125rem] rounded-lg px-3 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 !reflectShortMode
                   ? 'bg-[var(--surface)] text-[var(--ink)] shadow-sm'
                   : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
@@ -1109,7 +1109,7 @@ export function HotViews({
                           type="button"
                           onClick={() => toggleEmotion(emo)}
                           aria-pressed={active}
-                          className={`min-h-[42px] rounded-xl px-4 text-sm font-medium transition-colors cursor-pointer ${
+                          className={`min-h-[2.625rem] rounded-xl px-4 text-sm font-medium transition-colors cursor-pointer ${
                             active
                               ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
                               : 'border border-[var(--line)] bg-[var(--canvas)] text-[var(--ink-muted)] hover:bg-[var(--surface-soft)]'
@@ -1336,7 +1336,7 @@ export function HotViews({
                   type="button"
                   onClick={() => patchReflect({ step: activeIndices[Math.max(0, safePos - 1)] })}
                   disabled={safePos === 0}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] disabled:opacity-40 cursor-pointer"
+                  className="inline-flex min-h-[2.625rem] items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] disabled:opacity-40 cursor-pointer"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   ย้อนกลับ
@@ -1352,7 +1352,7 @@ export function HotViews({
                           : activeIndices[safePos + 1],
                     })
                   }
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
+                  className="inline-flex min-h-[2.625rem] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
                 >
                   <span>{safePos === total - 1 ? 'ดูสรุป' : 'ขั้นถัดไป'}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -1432,7 +1432,7 @@ export function HotViews({
                 <button
                   type="button"
                   onClick={() => patchReflect({ step: 0 })}
-                  className="min-h-[42px] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] cursor-pointer"
+                  className="min-h-[2.625rem] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] cursor-pointer"
                 >
                   กลับไปแก้
                 </button>
@@ -1440,7 +1440,7 @@ export function HotViews({
                   type="button"
                   disabled={!summaryText}
                   onClick={() => copyText(summaryText, 'คัดลอกสรุปแล้ว')}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)] disabled:opacity-45 cursor-pointer"
+                  className="inline-flex min-h-[2.625rem] items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)] disabled:opacity-45 cursor-pointer"
                 >
                   <Copy className="h-4 w-4" aria-hidden="true" />
                   คัดลอกสรุป
@@ -1449,7 +1449,7 @@ export function HotViews({
                   <button
                     type="button"
                     onClick={() => onSendNextStepToSlow(r.nextStep.trim())}
-                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-4 text-sm font-medium text-[var(--accent-ink)] hover:opacity-90 cursor-pointer"
+                    className="inline-flex min-h-[2.625rem] items-center gap-1.5 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-4 text-sm font-medium text-[var(--accent-ink)] hover:opacity-90 cursor-pointer"
                   >
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     ส่งก้าวถัดไปเข้าโหมดใจค่อยค่อย
@@ -1463,7 +1463,7 @@ export function HotViews({
                     patchReflect({ ...INITIAL_REFLECT_DRAFT });
                     onNotify('วางสรุปไว้ในถังพักข้อความแล้ว');
                   }}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-45 cursor-pointer"
+                  className="inline-flex min-h-[2.625rem] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-45 cursor-pointer"
                 >
                   <Check className="h-4 w-4" aria-hidden="true" />
                   วางลงถังพักแล้วเริ่มใหม่
@@ -1540,7 +1540,7 @@ export function HotViews({
               }
               copyText(session.draftReviewed, 'คัดลอกฉบับปรับแล้วเรียบร้อย');
             }}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-45 cursor-pointer"
+            className="inline-flex min-h-[2.625rem] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-45 cursor-pointer"
           >
             <Copy className="h-4 w-4" aria-hidden="true" />
             {draftCooldownSec > 0
@@ -1557,7 +1557,7 @@ export function HotViews({
                 onUpdateSession((prev) => ({ ...prev, draftCooldownDone: true }));
                 copyText(session.draftReviewed, 'คัดลอกฉบับปรับแล้วเรียบร้อย');
               }}
-              className="min-h-[42px] px-2 text-xs font-medium text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:underline cursor-pointer"
+              className="min-h-[2.625rem] px-2 text-xs font-medium text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:underline cursor-pointer"
             >
               ข้ามและคัดลอกเลย
             </button>
@@ -1584,7 +1584,7 @@ export function HotViews({
               setDraftCooldownSec(0);
               onNotify('ย้ายฉบับร่างไปวางในถังพักข้อความแล้ว');
             }}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] disabled:opacity-45 cursor-pointer"
+            className="inline-flex min-h-[2.625rem] items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] disabled:opacity-45 cursor-pointer"
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
             วางลงถังพักข้อความ
@@ -1593,7 +1593,7 @@ export function HotViews({
           <button
             type="button"
             onClick={() => onNavigate('hot-trash')}
-            className="min-h-[42px] px-2 text-xs font-medium text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:underline cursor-pointer whitespace-nowrap"
+            className="min-h-[2.625rem] px-2 text-xs font-medium text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:underline cursor-pointer whitespace-nowrap"
           >
             เปิดถังพักข้อความ{session.trash.length > 0 ? ` (${session.trash.length})` : ''}
           </button>
@@ -1628,7 +1628,7 @@ export function HotViews({
           <button
             type="button"
             onClick={clearAllTrash}
-            className="min-h-[40px] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--danger)] hover:bg-[var(--danger-soft)] cursor-pointer"
+            className="min-h-10 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--danger)] hover:bg-[var(--danger-soft)] cursor-pointer"
           >
             ปล่อยทั้งหมด
           </button>
